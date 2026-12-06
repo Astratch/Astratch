@@ -1,0 +1,29 @@
+{
+    "name": "astratch-vm",
+    "version": "1.0.0",
+    "description": "The VM of astratch",
+    "exports": {
+        ".": {
+            "types": "./src/index.ts",
+            "default": "./src/index.ts"
+        }
+    },
+    "scripts": {
+        "check-types": "tsc --noEmit",
+        "test": "vitest run"
+    },
+    "keywords": [],
+    "author": "TheAstrasTeam",
+    "license": "Apache-2.0",
+    "type": "module",
+    "devDependencies": {
+        "@types/sharedworker": "^0.0.235",
+        "astratch-blockly": "workspace:*",
+        "astratch-core": "workspace:*",
+        "typescript": "^6.0.3",
+        "vitest": "^5.0.5"
+    },
+    "dependencies": {
+        "comlink": "^4.4.2"
+    }
+}

@@ -1,0 +1,42 @@
+@use '../../../../../styles/styles.scss' as *;
+
+.main {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 5px;
+    &:hover {
+        background-color: $ui-quaternary;
+    }
+    & svg {
+        width: 15px;
+        height: auto;
+    }
+}
+.box {
+    width: 20vw;
+    height: 20vh;
+    border: 1px solid $ui-secondary;
+    display: flex !important;
+    & .childBox {
+        display: flex !important;
+        border: 1px solid $ui-secondary;
+        flex: 1;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        width: 100%;
+        overflow: auto;
+        &.selected {
+            border-color: $accent-primary;
+        }
+        &.watching {
+            border-color: $ui-tertiary-icon;
+            border-width: 2px;
+        }
+        &:hover {
+            background-color: color-mix(in srgb, $ui-transparent-light 10%, transparent);
+        }
+    }
+}

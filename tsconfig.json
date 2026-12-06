@@ -1,0 +1,8 @@
+{
+    "files": [],
+    "references": [
+        { "path": "./packages/gui" },
+        { "path": "./packages/vm" },
+        { "path": "./packages/blockly" }
+    ]
+}
