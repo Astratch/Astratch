@@ -39,6 +39,7 @@ interface ITabGroup {
               }>;
               data: Record<string, any>;
               name: string;
+              allowSwitchToModal: boolean;
           }
         | string;
     secondElement?:
@@ -51,6 +52,7 @@ interface ITabGroup {
               }>;
               data: Record<string, any>;
               name: string;
+              allowSwitchToModal: boolean;
           }
         | string;
     _showSecondElement: boolean;
@@ -75,6 +77,7 @@ interface ITabGroupSubmit {
               }>;
               data?: Record<string, any>;
               name: string;
+              allowSwitchToModal?: boolean;
           }
         | string;
     /** `string` 为另一个组的id，`ComponentType`是对应的组件 */
@@ -88,6 +91,7 @@ interface ITabGroupSubmit {
               }>;
               data?: Record<string, any>;
               name: string;
+              allowSwitchToModal?: boolean;
           }
         | string;
     minFirstElementSize?: number;
@@ -134,6 +138,7 @@ class TabsManager extends EventBus<ITabsManagerEventsType> {
                     : {
                           ...meta.firstElement,
                           data: meta.firstElement.data ?? {},
+                          allowSwitchToModal: meta.firstElement.allowSwitchToModal ?? false,
                       },
             secondElement: meta.secondElement
                 ? typeof meta.secondElement === 'string'
@@ -141,6 +146,7 @@ class TabsManager extends EventBus<ITabsManagerEventsType> {
                     : {
                           ...meta.secondElement,
                           data: meta.secondElement.data ?? {},
+                          allowSwitchToModal: meta.secondElement.allowSwitchToModal ?? false,
                       }
                 : undefined,
         } satisfies ITabGroup;

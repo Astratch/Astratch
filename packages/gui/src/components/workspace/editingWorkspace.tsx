@@ -10,7 +10,9 @@ import EmptyIcon from '@as/empty.svg?react';
 import Empty2Icon from '@as/empty2.svg?react';
 import CloseIcon from '@as/close.svg?react';
 import MaximizeIcon from '@as/maximize.svg?react';
+import ToModalIcon from '@as/toTab.svg?react';
 import { Box } from '../box';
+import { openModal } from '../modal/store';
 
 export const EditingWorkspace = () => {
     const [updateTimes, setUpdateTimes] = useState(0);
@@ -233,6 +235,36 @@ export const EditingWorkspace = () => {
                                 }}
                             >
                                 <span>{slot.name}</span>
+                                {slot.allowSwitchToModal && (
+                                    <Box
+                                        tip={t('gui:workspace.toModal.tip', {
+                                            title: slot.name,
+                                        })}
+                                        tipPosition='dom'
+                                    >
+                                        <button
+                                            type='button'
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                                openModal({
+                                                    height: 750,
+                                                    width: 1300,
+                                                    renderer: () => (
+                                                        <slot.Renderer
+                                                            id={group.id}
+                                                            pos={pos}
+                                                            data={{ ...slot.data }}
+                                                        />
+                                                    ),
+                                                    title: slot.name,
+                                                });
+                                                tabsManager.deleteElementOfGroup(id, pos);
+                                            }}
+                                        >
+                                            <ToModalIcon />
+                                        </button>
+                                    </Box>
+                                )}
                                 <Box
                                     tip={t('gui:workspace.maximizeElement.tip', {
                                         title: slot.name,

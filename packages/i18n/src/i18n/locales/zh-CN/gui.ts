@@ -219,6 +219,11 @@ const bottomBar = {
     'bottomBar.notice.description': '通知',
 } as const;
 
+const modal = {
+    'modal.close.name': '关闭',
+    'modal.toTab.name': '切换为标签页',
+} as const;
+
 const workspace = {
     'workspace.panel.name': '工作区',
     'workspace.drag.tip': '松开鼠标以放置',
@@ -241,6 +246,7 @@ export default {
     ...commands,
     ...sidebar,
     ...bottomBar,
+    ...modal,
     ...workspace,
     ...project,
     'button.cancel': '取消',

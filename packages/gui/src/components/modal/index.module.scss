@@ -1,133 +1,159 @@
 @use '../../styles/styles.scss' as *;
 
-.main {
+.modal {
     position: fixed;
-    width: 100vw;
-    height: 100vh;
-    pointer-events: none;
-    & .modal {
-        flex-direction: column;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    background-color: $ui-secondary;
+    border: 1px solid $ui-tertiary;
+    border-radius: 6px;
+    box-shadow: 0 8px 24px 0 color-mix(in srgb, $ui-primary 70%, transparent 30%);
+    overflow: hidden;
+    animation: modal-in 0.16s $ani-fastIn;
+
+    .titlebar {
         display: flex;
-        pointer-events: all;
-        position: fixed;
-        background-color: $ui-secondary;
-        box-shadow: 0 0 17px 0px var(--ui-primary);
-        border-radius: 5px;
-        & .titlebar {
-            border-radius: 5px 5px 3px 3px;
-            display: flex;
-            width: 100%;
-            height: 25px;
-            background-color: $ui-tertiary;
-            user-select: none;
-            touch-action: none;
-            align-items: center;
-            padding: 5px;
+        align-items: center;
+        gap: 5px;
+        flex: none;
+        height: 28px;
+        padding: 0 5px;
+        background-color: $ui-tertiary;
+        border-bottom: 1px solid $ui-transparent-dark;
+        user-select: none;
+        touch-action: none;
+    }
+
+    .title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: bolder;
+    }
+
+    .close-button,
+    .to-tab-button {
+        display: flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border-radius: 4px;
+        background-color: transparent;
+        &:hover:not(&:disabled) {
+            background-color: $ui-quaternary;
         }
-        & .resize-height {
-            border-radius: 5px;
-            position: absolute;
-            z-index: 1;
-            transition: background-color 0.2s ease;
-            height: 3px;
-            width: 100%;
-            touch-action: none;
-            cursor: ns-resize;
-            &[data-side='top'] {
-                top: 0;
-                left: 0;
-                transform: translateY(-3px);
-            }
-            &[data-side='bottom'] {
-                bottom: 0;
-                left: 0;
-                transform: translateY(3px);
-            }
-            &:hover,
-            &:active {
-                background-color: $accent-secondary;
-            }
-            &::before {
-                content: '';
-                position: absolute;
-                inset: -5px;
-            }
+        & svg {
+            width: 14px;
+            height: 14px;
         }
-        & .resize-width {
-            border-radius: 5px;
-            position: absolute;
-            z-index: 1;
-            transition: background-color 0.2s ease;
-            height: 100%;
-            width: 3px;
-            touch-action: none;
-            cursor: ew-resize;
-            &[data-side='left'] {
-                top: 0;
-                left: 0;
-                transform: translateX(-3px);
-            }
-            &[data-side='right'] {
-                top: 0;
-                right: 0;
-                transform: translateX(3px);
-            }
-            &:hover,
-            &:active {
-                background-color: $accent-secondary;
-            }
-            &::before {
-                content: '';
-                position: absolute;
-                inset: -5px;
-            }
-        }
-        /*
-            角落只是命中区，本身不画东西：
-            悬停 / 拖动时由下面那条规则点亮相邻的两条边，形成 L 形，
-            和 VS Code 的行为一致
-        */
-        & .resize-corner {
-            position: absolute;
-            z-index: 2;
-            width: 8px;
-            height: 8px;
-            background-color: transparent;
-            touch-action: none;
-            &[data-side='top-left'] {
-                top: 0;
-                left: 0;
-                cursor: nwse-resize;
-            }
-            &[data-side='top-right'] {
-                top: 0;
-                right: 0;
-                cursor: nesw-resize;
-            }
-            &[data-side='bottom-left'] {
-                bottom: 0;
-                left: 0;
-                cursor: nesw-resize;
-            }
-            &[data-side='bottom-right'] {
-                bottom: 0;
-                right: 0;
-                cursor: nwse-resize;
-            }
-        }
-        /*
-            角落激活时，把它相邻的两条边一起高亮。
-            用 data-side 的前缀 / 后缀匹配，避免为四个角各写一遍：
-            top-left / top-right 都含 top，bottom-* 都含 bottom，*-left / *-right 同理
-        */
-        &:has(.resize-corner[data-side*='top']:is(:hover, :active)) .resize-height[data-side='top'],
-        &:has(.resize-corner[data-side*='bottom']:is(:hover, :active))
-            .resize-height[data-side='bottom'],
-        &:has(.resize-corner[data-side*='left']:is(:hover, :active))
-            .resize-width[data-side='left'],
-        &:has(.resize-corner[data-side*='right']:is(:hover, :active))
-            .resize-width[data-side='right'] {
+    }
+
+    .body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+        padding: 10px;
+        overflow: auto;
+    }
+
+    /*
+        八个方向的拉伸手柄：本身透明，只负责命中区，
+        悬停 / 拖动时高亮，提示可以拉伸。
+    */
+    .resize-handle {
+        position: absolute;
+        z-index: 1;
+        background-color: transparent;
+        touch-action: none;
+        transition: background-color 0.15s ease;
+        &:hover,
+        &:active {
             background-color: $accent-secondary;
         }
+
+        &[data-side='top'] {
+            top: 0;
+            left: 10px;
+            right: 10px;
+            height: 5px;
+            transform: translateY(-3px);
+            cursor: ns-resize;
+        }
+        &[data-side='bottom'] {
+            bottom: 0;
+            left: 10px;
+            right: 10px;
+            height: 5px;
+            transform: translateY(3px);
+            cursor: ns-resize;
+        }
+        &[data-side='left'] {
+            left: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 5px;
+            transform: translateX(-3px);
+            cursor: ew-resize;
+        }
+        &[data-side='right'] {
+            right: 0;
+            top: 10px;
+            bottom: 10px;
+            width: 5px;
+            transform: translateX(3px);
+            cursor: ew-resize;
+        }
+
+        /* 角压在两条边上面，斜向光标 */
+        &[data-side='top-left'],
+        &[data-side='top-right'],
+        &[data-side='bottom-left'],
+        &[data-side='bottom-right'] {
+            z-index: 2;
+            width: 10px;
+            height: 10px;
+        }
+        &[data-side='top-left'] {
+            top: 0;
+            left: 0;
+            transform: translate(-3px, -3px);
+            cursor: nwse-resize;
+        }
+        &[data-side='top-right'] {
+            top: 0;
+            right: 0;
+            transform: translate(3px, -3px);
+            cursor: nesw-resize;
+        }
+        &[data-side='bottom-left'] {
+            bottom: 0;
+            left: 0;
+            transform: translate(-3px, 3px);
+            cursor: nesw-resize;
+        }
+        &[data-side='bottom-right'] {
+            bottom: 0;
+            right: 0;
+            transform: translate(3px, 3px);
+            cursor: nwse-resize;
+        }
+    }
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
     }
 }

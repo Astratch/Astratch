@@ -6,7 +6,8 @@
     list-style: none;
     box-sizing: border-box;
     width: max-content;
-    z-index: 100;
+    /* 要盖在浮动窗口（1000）与快速访问（1100）之上 */
+    z-index: 1200;
     border: 1px solid $ui-transparent-dark;
     background-color: $ui-secondary;
 }
