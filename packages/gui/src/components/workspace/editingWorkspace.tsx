@@ -12,7 +12,7 @@ import CloseIcon from '@as/close.svg?react';
 import MaximizeIcon from '@as/maximize.svg?react';
 import ToModalIcon from '@as/toTab.svg?react';
 import { Box } from '../box';
-import { openModal } from '../modal/store';
+import { openModal, useModalStore } from '../modal/store';
 
 export const EditingWorkspace = () => {
     const [updateTimes, setUpdateTimes] = useState(0);
@@ -215,7 +215,14 @@ export const EditingWorkspace = () => {
                             }}
                             className={styles.renderer}
                         >
-                            <slot.Renderer id={group.id} pos={pos} data={slot.data} />
+                            <slot.Renderer
+                                id={group.id}
+                                pos={pos}
+                                data={slot.data}
+                                onClose={() => {
+                                    tabsManager.deleteElementOfGroup(group.id, pos);
+                                }}
+                            />
                             <div
                                 className={styles.groupElementName}
                                 style={{
@@ -247,13 +254,17 @@ export const EditingWorkspace = () => {
                                             onClick={e => {
                                                 e.stopPropagation();
                                                 openModal({
-                                                    height: 750,
-                                                    width: 1300,
+                                                    height: 350,
+                                                    width: 700,
+                                                    id: group.id,
                                                     renderer: () => (
                                                         <slot.Renderer
                                                             id={group.id}
                                                             pos={pos}
                                                             data={{ ...slot.data }}
+                                                            onClose={() => {
+                                                                useModalStore.getState().close(group.id);
+                                                            }}
                                                         />
                                                     ),
                                                     title: slot.name,

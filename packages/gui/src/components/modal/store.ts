@@ -11,6 +11,7 @@ export interface OpenModalOptions {
     renderer: (close: () => void) => ReactNode;
     width?: number;
     height?: number;
+    id?: string;
 }
 
 export interface IModalItem {
@@ -39,7 +40,7 @@ export const useModalStore = create<IModalStore>((set, get) => ({
             items: [
                 ...state.items,
                 {
-                    id,
+                    id: options.id ?? id,
                     title: options.title ?? '',
                     renderer: options.renderer,
                     width: options.width ?? 480,

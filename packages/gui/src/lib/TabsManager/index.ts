@@ -36,6 +36,7 @@ interface ITabGroup {
                   pos: 'first' | 'second';
                   /** 数据`Record<string, unknown>` */
                   data: any;
+                  onClose: () => void;
               }>;
               data: Record<string, any>;
               name: string;
@@ -49,6 +50,7 @@ interface ITabGroup {
                   pos: 'first' | 'second';
                   /** 数据`Record<string, unknown>` */
                   data: any;
+                  onClose: () => void;
               }>;
               data: Record<string, any>;
               name: string;
@@ -74,6 +76,7 @@ interface ITabGroupSubmit {
                   pos: 'first' | 'second';
                   /** 数据`Record<string, unknown>` */
                   data: any;
+                  onClose: () => void;
               }>;
               data?: Record<string, any>;
               name: string;
@@ -88,6 +91,7 @@ interface ITabGroupSubmit {
                   pos: 'first' | 'second';
                   /** 数据`Record<string, unknown>` */
                   data: any;
+                  onClose: () => void;
               }>;
               data?: Record<string, any>;
               name: string;
