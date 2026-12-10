@@ -10,7 +10,9 @@ import EmptyIcon from '@as/empty.svg?react';
 import Empty2Icon from '@as/empty2.svg?react';
 import CloseIcon from '@as/close.svg?react';
 import MaximizeIcon from '@as/maximize.svg?react';
+import ToModalIcon from '@as/toTab.svg?react';
 import { Box } from '../box';
+import { openModal, useModalStore } from '../modal/store';
 
 export const EditingWorkspace = () => {
     const [updateTimes, setUpdateTimes] = useState(0);
@@ -213,7 +215,14 @@ export const EditingWorkspace = () => {
                             }}
                             className={styles.renderer}
                         >
-                            <slot.Renderer id={group.id} pos={pos} data={slot.data} />
+                            <slot.Renderer
+                                id={group.id}
+                                pos={pos}
+                                data={slot.data}
+                                onClose={() => {
+                                    tabsManager.deleteElementOfGroup(group.id, pos);
+                                }}
+                            />
                             <div
                                 className={styles.groupElementName}
                                 style={{
@@ -233,6 +242,40 @@ export const EditingWorkspace = () => {
                                 }}
                             >
                                 <span>{slot.name}</span>
+                                {slot.allowSwitchToModal && (
+                                    <Box
+                                        tip={t('gui:workspace.toModal.tip', {
+                                            title: slot.name,
+                                        })}
+                                        tipPosition='dom'
+                                    >
+                                        <button
+                                            type='button'
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                                openModal({
+                                                    height: 350,
+                                                    width: 700,
+                                                    id: group.id,
+                                                    renderer: () => (
+                                                        <slot.Renderer
+                                                            id={group.id}
+                                                            pos={pos}
+                                                            data={{ ...slot.data }}
+                                                            onClose={() => {
+                                                                useModalStore.getState().close(group.id);
+                                                            }}
+                                                        />
+                                                    ),
+                                                    title: slot.name,
+                                                });
+                                                tabsManager.deleteElementOfGroup(id, pos);
+                                            }}
+                                        >
+                                            <ToModalIcon />
+                                        </button>
+                                    </Box>
+                                )}
                                 <Box
                                     tip={t('gui:workspace.maximizeElement.tip', {
                                         title: slot.name,

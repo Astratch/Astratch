@@ -4,7 +4,12 @@ import { tabsManager, type ITabGroupSubmit } from '../src/lib/TabsManager';
 
 const RendererA = () => <div />;
 const RendererB = () => <div />;
-const element = (name: string) => ({ Renderer: RendererA, name, data: {} });
+const element = (name: string) => ({
+    Renderer: RendererA,
+    name,
+    data: {},
+    allowSwitchToModal: false,
+});
 
 const groupMeta = (overrides: Partial<ITabGroupSubmit> = {}): ITabGroupSubmit => ({
     parent: undefined,
@@ -479,6 +484,7 @@ describe('TabsManager', () => {
             expect(group.firstElement).toStrictEqual({
                 Renderer: RendererB,
                 name: 'new first',
+                allowSwitchToModal: false,
                 data: {},
             });
             expect(group.secondElement).toStrictEqual(second);
@@ -489,6 +495,7 @@ describe('TabsManager', () => {
             expect(group.secondElement).toStrictEqual({
                 Renderer: RendererA,
                 name: 'new second',
+                allowSwitchToModal: false,
                 data: {},
             });
         });

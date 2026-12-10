@@ -1,7 +1,7 @@
 import { Blockly, blocklyAdapter } from 'astratch-blockly';
 import type { IHANDLE_TYPE, TWorkspaceHandler } from 'astratch-blockly';
 import { vm } from './vm';
-import type { Entity, IBlockPlacement, Module } from 'astratch-vm';
+import type { Entity, IBlockPlacement, Module, TTARGETS } from 'astratch-vm';
 
 const handle = <K extends keyof IHANDLE_TYPE>(
     type: K,
@@ -135,7 +135,7 @@ const handle = <K extends keyof IHANDLE_TYPE>(
 };
 
 export const getTargetBlocksHandle = (
-    mode: 'entity' | 'module',
+    mode: TTARGETS,
     id: string,
 ): TWorkspaceHandler | undefined => {
     const target = vm.getProject?.getTargets.getTarget(mode, id);

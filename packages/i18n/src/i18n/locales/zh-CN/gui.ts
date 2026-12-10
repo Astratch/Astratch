@@ -150,9 +150,12 @@ const project = {
     'project.entity': '实体',
     'project.modules': '模块',
     'project.entities': '实体',
-
-    'project.createTarget.entity': '创建实体',
-    'project.createTarget.module': '创建模块',
+    'project.newTarget': '新的目标',
+    'project.newModule': '新的模块',
+    'project.newEntity': '新的实体',
+    'project.unnamedTarget': '未命名的目标',
+    'project.unnamedModule': '未命名的模块',
+    'project.unnamedEntity': '未命名的实体',
 } as const;
 
 const tabs = {
@@ -206,17 +209,46 @@ const tabs = {
 } as const;
 
 const sidebar = {
-    'sidebar.target.name': '目标',
-    'sidebar.targets.name': '目标',
+    definition: {
+        'sidebar.panel.name': '侧边栏',
+        'sidebar.hide.name': '隐藏侧边栏',
+    },
+    targetsList: {
+        'sidebar.targetsList.name': '目标',
 
-    'sidebar.panel.name': '侧边栏',
-    'sidebar.hide.name': '隐藏侧边栏',
+        'sidebar.targetsList.createTarget.entity': '创建实体',
+        'sidebar.targetsList.createTarget.module': '创建模块',
+        'sidebar.targetsList.renameTarget.entity': '重命名此实体',
+        'sidebar.targetsList.renameTarget.module': '重命名此模块',
+        'sidebar.targetsList.deleteTarget.entity': '删除此实体',
+        'sidebar.targetsList.deleteTarget.module': '删除此模块',
+    },
 } as const;
 
 const bottomBar = {
     'bottomBar.focusingTab.hint': '正在聚焦：',
     'bottomBar.focusingTab.name': '正在聚焦的标签卡',
     'bottomBar.notice.description': '通知',
+} as const;
+
+const modal = {
+    definition: {
+        'modal.close.name': '关闭',
+        'modal.toTab.name': '切换为标签页',
+    },
+    createTarget: {
+        'modal.createTarget.title': '创建一个"{{name}}"',
+        'modal.createTarget.tip.entity': `创建一个实体。
+
+实体可以被绘制于屏幕上，参与显示与互动。但同时它不能直接导出数据&函数供其它目标使用。
+若需要让其它目标读取其中的数据，请创建一个“模块”。
+`,
+        'modal.createTarget.tip.module': `创建一个模块。
+
+模块不会被绘制于屏幕上。且它可以导出数据&函数供其它目标使用。
+若需要让其显示于屏幕上，请创建一个“实体”。
+`,
+    },
 } as const;
 
 const workspace = {
@@ -239,14 +271,16 @@ export default {
     ...quickOpen,
     ...menu,
     ...commands,
-    ...sidebar,
+    ...Object.assign({}, ...Object.values(sidebar)),
     ...bottomBar,
+    ...Object.assign({}, ...Object.values(modal)),
     ...workspace,
     ...project,
     'button.cancel': '取消',
     'button.next': '下一步',
     'button.back': '上一步',
     'button.done': '完成',
+    name: '名称',
 
     enabled: '已启用',
     enable: '启用',

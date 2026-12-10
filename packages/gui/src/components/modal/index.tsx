@@ -1,343 +1,284 @@
-import { useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { useModal, type IModalInfo } from '../../lib/ModalManager';
+/**
+ * 浮动窗口的渲染
+ * @author AI
+ */
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { t } from 'astratch-i18n';
+
+import CloseIcon from '@as/close.svg?react';
+import ToTabIcon from '@as/toTab.svg?react';
+
+import { useModalStore, type IModalItem } from './store';
 
 import styles from './index.module.scss';
+import { Box } from '../box';
+import { tabsManager } from '../../lib/TabsManager';
 
-interface TResizeHandlers {
-    onStart: (
-        event: ReactPointerEvent<HTMLDivElement>,
-        horizontal: 'left' | 'right' | null,
-        vertical: 'top' | 'bottom' | null,
-    ) => void;
-    onMove: (event: ReactPointerEvent<HTMLDivElement>) => void;
-    onEnd: (event: ReactPointerEvent<HTMLDivElement>) => void;
-}
+const MIN_WIDTH = 240;
+const MIN_HEIGHT = 160;
 
-/**
- * 边和角共用的拉伸手柄
- * @author AI
- */
-const ResizeHandle = ({
-    className,
-    dataSide,
-    handlers,
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+/** 八个方向：四条边 + 四个角 */
+type ResizeSide =
+    'top' | 'right' | 'bottom' | 'left' | 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+const RESIZE_SIDES: ResizeSide[] = [
+    'top',
+    'right',
+    'bottom',
+    'left',
+    'top-left',
+    'top-right',
+    'bottom-left',
+    'bottom-right',
+];
+
+const ModalRenderer = ({
+    renderer,
+    close,
 }: {
-    className: string;
-    /** `top` / `bottom` / `left` / `right`，或 `top-left` 这类角 */
-    dataSide: string;
-    handlers: TResizeHandlers;
-}) => (
-    <div
-        className={className}
-        data-side={dataSide}
-        onPointerDown={event => {
-            handlers.onStart(
-                event,
-                ...([
-                    dataSide.endsWith('left')
-                        ? 'left'
-                        : dataSide.endsWith('right')
-                          ? 'right'
-                          : null,
-                    dataSide.startsWith('top')
-                        ? 'top'
-                        : dataSide.startsWith('bottom')
-                          ? 'bottom'
-                          : null,
-                ] as ['left' | 'right' | null, 'top' | 'bottom' | null]),
-            );
-        }}
-        onPointerMove={handlers.onMove}
-        onPointerUp={handlers.onEnd}
-        onPointerCancel={handlers.onEnd}
-    />
-);
+    renderer: IModalItem['renderer'];
+    close: () => void;
+}) => <>{renderer(close)}</>;
 
-/**
- * 单个 modal
- *
- * 拆成独立组件，是为了让 `renderer()` 的结果能被 useMemo 缓存：
- * 拖动只改变位置，不应该让 modal 里的重组件（Blockly、VM 面板等）跟着重建。
- *
- * 注意这里不订阅 store，方法通过 `getState()` 现取，
- * 否则一个 modal 移动会让所有 modal 重渲染。
- *
- * @author AI
- * @checked
- */
-const ModalItem = ({
-    info,
-    registerRef,
-}: {
-    info: IModalInfo;
-    registerRef: (el: HTMLDivElement | null) => void;
-}) => {
-    const dragStartRef = useRef<{
-        pointerId: number;
-        clientX: number;
-        clientY: number;
+const Modal = ({ item }: { item: IModalItem }) => {
+    const [viewport, setViewport] = useState(() => ({
+        width: window.innerWidth,
+        height: window.innerHeight,
+    }));
+    const [size, setSize] = useState({ width: item.width, height: item.height });
+    // 位置存成比例，视口变化时按比例重新定位
+    const [ratio, setRatio] = useState(() => ({
+        x: Math.max(0, (window.innerWidth - item.width) / 2 / window.innerWidth),
+        y: Math.max(0, (window.innerHeight - item.height) / 2 / window.innerHeight),
+    }));
+
+    useEffect(() => {
+        const handleResize = () => {
+            setViewport({ width: window.innerWidth, height: window.innerHeight });
+        };
+        window.addEventListener('resize', handleResize);
+        return () => {
+            window.removeEventListener('resize', handleResize);
+        };
+    }, []);
+
+    // 实际像素位置 = 比例 × 当前视口，再保证不跑出屏幕
+    const left = clamp(ratio.x * viewport.width, 0, Math.max(0, viewport.width - size.width));
+    const top = clamp(ratio.y * viewport.height, 0, Math.max(0, viewport.height - size.height));
+
+    const dragStart = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+    const resizeStart = useRef<{
         x: number;
         y: number;
-    } | null>(null);
-    const resizeStartRef = useRef<{
-        pointerId: number;
-        horizontal: 'left' | 'right' | null;
-        vertical: 'top' | 'bottom' | null;
-        clientX: number;
-        clientY: number;
-        x: number;
-        y: number;
+        side: ResizeSide;
+        left: number;
+        top: number;
         width: number;
         height: number;
     } | null>(null);
 
-    const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
-    useEffect(() => {
-        useModal
-            .getState()
-            .setModalPos(
-                info.id,
-                clamp(
-                    info.x,
-                    0,
-                    Math.max(0, 1 - info.width / document.documentElement.clientWidth),
-                ),
-                clamp(
-                    info.y,
-                    0,
-                    Math.max(0, 1 - info.height / document.documentElement.clientHeight),
-                ),
-            );
-        // 故意的，需要缓存
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    // 缓存用
-    const content = useMemo(() => info.renderer, [info.renderer]);
-
-    const handleDragStart = (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (event.button !== 0 || !info.canMove) return;
-        const modal = useModal.getState().getModal(info.id);
-        if (!modal) return;
-        dragStartRef.current = {
-            pointerId: event.pointerId,
-            clientX: event.clientX,
-            clientY: event.clientY,
-            x: modal.x,
-            y: modal.y,
-        };
-        event.currentTarget.setPointerCapture(event.pointerId);
-    };
-
-    const handleDragMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-        const start = dragStartRef.current;
-        if (start?.pointerId !== event.pointerId) return;
-
-        // position: fixed 的百分比相对不含滚动条的包含块，所以用 clientWidth 而不是 innerWidth
-        const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
-            document.documentElement;
-        if (viewportWidth === 0 || viewportHeight === 0) return;
-
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const { getModal, setModalPos } = useModal.getState();
-        const modal = getModal(info.id);
-        if (!modal) return;
-
-        // 整块 modal 不越出视口；视口比 modal 还小时退化为贴边
-        const maxX = Math.max(0, 1 - modal.width / viewportWidth);
-        const maxY = Math.max(0, 1 - modal.height / viewportHeight);
-
-        // 位移以按下瞬间为基准累加，clamp 只作用于最终显示值
-        const rawX = start.x + (event.clientX - start.clientX) / viewportWidth;
-        const rawY = start.y + (event.clientY - start.clientY) / viewportHeight;
-
-        setModalPos(info.id, clamp(rawX, 0, maxX), clamp(rawY, 0, maxY));
-    };
-
-    const handleDragEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (dragStartRef.current?.pointerId !== event.pointerId) return;
-        dragStartRef.current = null;
-        if (event.currentTarget.hasPointerCapture(event.pointerId))
-            event.currentTarget.releasePointerCapture(event.pointerId);
-    };
-
-    /**
-     * 尺寸拉伸
-     *
-     * @author AI
-     * @checked
-     */
-    const handleResizeStart = (
-        event: ReactPointerEvent<HTMLDivElement>,
-        horizontal: 'left' | 'right' | null,
-        vertical: 'top' | 'bottom' | null,
-    ) => {
+    const handleDragStart = (event: PointerEvent<HTMLDivElement>) => {
         if (event.button !== 0) return;
-        if (!horizontal && !vertical) return;
-        const modal = useModal.getState().getModal(info.id);
-        if (!modal) return;
-        resizeStartRef.current = {
-            pointerId: event.pointerId,
-            horizontal,
-            vertical,
-            clientX: event.clientX,
-            clientY: event.clientY,
-            x: modal.x,
-            y: modal.y,
-            width: modal.width,
-            height: modal.height,
-        };
+        // 标题栏上的按钮不触发拖动
+        if (event.target instanceof Element && event.target.closest('button')) return;
+        dragStart.current = { x: event.clientX, y: event.clientY, left, top };
         event.currentTarget.setPointerCapture(event.pointerId);
     };
 
-    const handleResizeMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-        const start = resizeStartRef.current;
-        if (start?.pointerId !== event.pointerId) return;
-
-        const { clientWidth: viewportWidth, clientHeight: viewportHeight } =
-            document.documentElement;
-        if (viewportWidth === 0 || viewportHeight === 0) return;
-
-        // eslint-disable-next-line @typescript-eslint/unbound-method
-        const { getModal, setModalPos, setModalSize } = useModal.getState();
-        if (!getModal(info.id)) return;
-
-        // 与拖动同理：位移从按下瞬间算起，被 clamp 吃掉的部分依然留在 delta 里
-        const deltaX = event.clientX - start.clientX;
-        const deltaY = event.clientY - start.clientY;
-
-        let { x, width } = start;
-        if (start.horizontal === 'right') {
-            // 右边不能越过视口右侧
-            const maxWidth = Math.max(250, viewportWidth - start.x * viewportWidth);
-            width = clamp(start.width + deltaX, 250, maxWidth);
-        } else if (start.horizontal === 'left') {
-            // 右边由按下时的状态定死，宽度变化后再反推 x
-            const right = Math.max(
-                250,
-                Math.min(start.x * viewportWidth + start.width, viewportWidth),
-            );
-            width = clamp(start.width - deltaX, 250, right);
-            x = (right - width) / viewportWidth;
-        }
-
-        let { y, height } = start;
-        if (start.vertical === 'bottom') {
-            // 底边不能越过视口底部；用起始 y，拉伸过程中它不会变
-            const maxHeight = Math.max(300, viewportHeight - start.y * viewportHeight);
-            height = clamp(start.height + deltaY, 300, maxHeight);
-        } else if (start.vertical === 'top') {
-            // 底边由按下时的状态定死，高度变化后再反推 y
-            const bottom = Math.max(
-                300,
-                Math.min(start.y * viewportHeight + start.height, viewportHeight),
-            );
-            height = clamp(start.height - deltaY, 300, bottom);
-            y = (bottom - height) / viewportHeight;
-        }
-
-        setModalSize(info.id, width, height);
-        // 只有拖左 / 上边时位置才会变
-        if (start.horizontal === 'left' || start.vertical === 'top') setModalPos(info.id, x, y);
+    const handleDragMove = (event: PointerEvent<HTMLDivElement>) => {
+        const start = dragStart.current;
+        if (!start) return;
+        setRatio({
+            x:
+                clamp(
+                    start.left + event.clientX - start.x,
+                    0,
+                    Math.max(0, viewport.width - size.width),
+                ) / viewport.width,
+            y:
+                clamp(
+                    start.top + event.clientY - start.y,
+                    0,
+                    Math.max(0, viewport.height - size.height),
+                ) / viewport.height,
+        });
     };
 
-    const handleResizeEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (resizeStartRef.current?.pointerId !== event.pointerId) return;
-        resizeStartRef.current = null;
+    const handleDragEnd = (event: PointerEvent<HTMLDivElement>) => {
+        dragStart.current = null;
         if (event.currentTarget.hasPointerCapture(event.pointerId))
             event.currentTarget.releasePointerCapture(event.pointerId);
     };
 
-    const resizeHandlers: TResizeHandlers = {
-        onStart: handleResizeStart,
-        onMove: handleResizeMove,
-        onEnd: handleResizeEnd,
+    const handleResizeStart = (event: PointerEvent<HTMLDivElement>, side: ResizeSide) => {
+        if (event.button !== 0) return;
+        resizeStart.current = {
+            x: event.clientX,
+            y: event.clientY,
+            side,
+            left,
+            top,
+            width: size.width,
+            height: size.height,
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+    };
+
+    const handleResizeMove = (event: PointerEvent<HTMLDivElement>) => {
+        const start = resizeStart.current;
+        if (!start) return;
+
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        const { side } = start;
+        let { left: nextLeft, top: nextTop } = start;
+        let { width, height } = start;
+
+        if (side.endsWith('right')) {
+            width = clamp(
+                start.width + dx,
+                MIN_WIDTH,
+                Math.max(MIN_WIDTH, viewport.width - start.left),
+            );
+        } else if (side.endsWith('left')) {
+            // 右边界锁死，用「右边界 - 宽度」反推 left
+            const right = start.left + start.width;
+            width = clamp(start.width - dx, MIN_WIDTH, Math.max(MIN_WIDTH, right));
+            nextLeft = right - width;
+        }
+
+        if (side.startsWith('top')) {
+            const bottom = start.top + start.height;
+            height = clamp(start.height - dy, MIN_HEIGHT, Math.max(MIN_HEIGHT, bottom));
+            nextTop = bottom - height;
+        } else if (side.startsWith('bottom')) {
+            height = clamp(
+                start.height + dy,
+                MIN_HEIGHT,
+                Math.max(MIN_HEIGHT, viewport.height - start.top),
+            );
+        }
+
+        setSize({ width, height });
+        // 只有拖左边 / 上边时位置才会变
+        if (nextLeft !== start.left || nextTop !== start.top) {
+            setRatio({ x: nextLeft / viewport.width, y: nextTop / viewport.height });
+        }
+    };
+
+    const handleResizeEnd = (event: PointerEvent<HTMLDivElement>) => {
+        resizeStart.current = null;
+        if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId);
     };
 
     return (
         <div
-            ref={registerRef}
-            style={{
-                width: info.width,
-                height: info.height,
-                left: `${String(info.x * 100)}%`,
-                top: `${String(info.y * 100)}%`,
-                zIndex: info.zIndex,
-            }}
             className={styles.modal}
+            style={{
+                left,
+                top,
+                width: size.width,
+                height: size.height,
+                zIndex: item.zIndex + 80,
+            }}
             onPointerDownCapture={() => {
-                useModal.getState().bringToFront(info.id);
+                useModalStore.getState().toFront(item.id);
             }}
         >
-            {info.canResize && (
-                <>
-                    <ResizeHandle
-                        className={styles.resizeWidth}
-                        dataSide='left'
-                        handlers={resizeHandlers}
-                    />
-                    <ResizeHandle
-                        className={styles.resizeWidth}
-                        dataSide='right'
-                        handlers={resizeHandlers}
-                    />
-                    <ResizeHandle
-                        className={styles.resizeHeight}
-                        dataSide='top'
-                        handlers={resizeHandlers}
-                    />
-                    <ResizeHandle
-                        className={styles.resizeHeight}
-                        dataSide='bottom'
-                        handlers={resizeHandlers}
-                    />
-                </>
-            )}
-
-            {/* 四个角：两个轴同时生效，靠 z-index 压在边手柄上面 */}
-            {info.canResize &&
-                (['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map(
-                    dataSide => (
-                        <ResizeHandle
-                            key={dataSide}
-                            className={styles.resizeCorner}
-                            dataSide={dataSide}
-                            handlers={resizeHandlers}
-                        />
-                    ),
-                )}
-            <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+            {RESIZE_SIDES.map(side => (
                 <div
-                    className={styles.titlebar}
-                    onPointerDown={handleDragStart}
-                    onPointerMove={handleDragMove}
-                    onPointerUp={handleDragEnd}
-                    onPointerCancel={handleDragEnd}
-                >
-                    <span>{info.name}</span>
-                </div>
-                <div style={{ flex: '1', minHeight: 0, overflow: 'auto' }}>{content}</div>
+                    key={side}
+                    className={styles.resizeHandle}
+                    data-side={side}
+                    onPointerDown={event => {
+                        handleResizeStart(event, side);
+                    }}
+                    onPointerMove={handleResizeMove}
+                    onPointerUp={handleResizeEnd}
+                    onPointerCancel={handleResizeEnd}
+                />
+            ))}
+
+            <div
+                className={styles.titlebar}
+                onPointerDown={handleDragStart}
+                onPointerMove={handleDragMove}
+                onPointerUp={handleDragEnd}
+                onPointerCancel={handleDragEnd}
+            >
+                <span className={styles.title}>{item.title}</span>
+                <Box tip={t('gui:modal.toTab.name')} tipPosition='dom'>
+                    <button
+                        type='button'
+                        className={styles.toTabButton}
+                        aria-label={t('gui:modal.toTab.name')}
+                        onClick={() => {
+                            tabsManager.insertElementToFocusingGroup({
+                                Renderer: (data) =>
+                                    item.renderer(data.onClose),
+                                data: {},
+                                name: item.title,
+                                allowSwitchToModal: true,
+                            });
+                            useModalStore.getState().close(item.id);
+                        }}
+                    >
+                        <ToTabIcon />
+                    </button>
+                </Box>
+                <Box tip={t('gui:modal.close.name')} tipPosition='dom'>
+                    <button
+                        type='button'
+                        className={styles.closeButton}
+                        aria-label={t('gui:modal.close.name')}
+                        onClick={() => {
+                            useModalStore.getState().close(item.id);
+                        }}
+                    >
+                        <CloseIcon />
+                    </button>
+                </Box>
+            </div>
+            <div className={styles.body}>
+                <ModalRenderer
+                    renderer={item.renderer}
+                    close={() => {
+                        useModalStore.getState().close(item.id);
+                    }}
+                />
             </div>
         </div>
     );
 };
 
-export const Modal_coverLayer = () => {
-    const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
+/** 渲染所有窗口，放在 Editor 里挂一次即可 */
+export const ModalHost = () => {
+    const items = useModalStore(state => state.items);
 
-    const modals = useModal();
+    // Esc 关掉最上层那个
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return;
+            const { items: current, close } = useModalStore.getState();
+            const top = current.reduce<IModalItem | undefined>(
+                (result, item) => (!result || item.zIndex > result.zIndex ? item : result),
+                undefined,
+            );
+            if (top) close(top.id);
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, []);
 
-    return (
-        <div className={styles.main}>
-            {Array.from(modals.modalStorage).map(([id, modalInfo], index) => (
-                <ModalItem
-                    key={id}
-                    info={modalInfo}
-                    registerRef={el => {
-                        itemRefs.current[index] = el;
-                    }}
-                />
-            ))}
-        </div>
+    if (items.length === 0) return null;
+    return createPortal(
+        items.map(item => <Modal key={item.id} item={item} />),
+        document.body,
     );
 };
