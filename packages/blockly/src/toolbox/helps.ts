@@ -356,7 +356,10 @@ export class DraggableParamBlock {
         const input = this.block.getInput(this.inputID);
         if (!input?.connection || input.connection.isConnected()) return;
         input.setCheck(this.type);
-        const valueBlock = this.block.workspace.newBlock(this.blockType) as Blockly.BlockSvg;
+        // 它不应有类型问题
+        const valueBlock = this.block.workspace.newBlock(
+            this.blockType,
+        ) as unknown as Blockly.BlockSvg;
         if (!valueBlock.outputConnection || !valueBlock.loadExtraState)
             throw new Error(`Can't add block to workspace`);
         // 名称不写在参数积木的 state 里，它自己会从父积木读

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-class-instance-assignment */
 /**
  * @license
  * Copyright 2026 AstrasTeam

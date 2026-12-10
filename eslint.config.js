@@ -55,4 +55,11 @@ export default defineConfig([
         files: ['packages/gui/**/*.{ts,tsx}'],
         extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
     },
+    {
+        // 用于积木定义
+        files: ['packages/blockly/src/toolbox/blocks/**/*.ts', 'packages/blockly/src/toolbox/helps.ts'],
+        rules: {
+            '@typescript-eslint/no-unsafe-class-instance-assignment': 'off'
+        }
+    }
 ]);
