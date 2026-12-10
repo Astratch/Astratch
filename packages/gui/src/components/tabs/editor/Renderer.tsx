@@ -8,7 +8,7 @@ import { useEffect, useRef } from 'react';
 import styles from './index.module.scss';
 import { vm } from '../../../lib/vm/vm';
 import { getTargetBlocksHandle } from '../../../lib/vm/handle';
-import type { IVMEventsType } from 'astratch-vm';
+import type { IVMEventsType, TTARGETS } from 'astratch-vm';
 import { tabsManager, type ITabsManagerEventsType } from '../../../lib/TabsManager';
 
 /** 工作区是否已经有可用尺寸（被隐藏时是 0）。 */
@@ -26,7 +26,7 @@ export const CreateEditorPanel = ({
     pos: 'first' | 'second';
     data: {
         targetID: string;
-        mode: 'entity' | 'module';
+        mode: TTARGETS;
     };
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);

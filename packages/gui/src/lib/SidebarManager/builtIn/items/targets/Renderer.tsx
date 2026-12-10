@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { vm } from '../../../../vm/vm';
-import type { TINFO_TREE } from 'astratch-vm';
+import type { TINFO_TREE, TTARGETS } from 'astratch-vm';
 
 import styles from './index.module.scss';
 import classNames from 'classnames';
@@ -19,9 +19,10 @@ import { t } from 'astratch-i18n';
 import { Menu } from '../../../../../components/menus/renderer';
 import { tabsManager } from '../../../../TabsManager';
 import { editorPanelInfo } from '../../../../../components/tabs/editor';
+import { openCreateTargetModal } from '../../../../../components/modals/createTarget';
 
 const useTargetsListStore = create<{
-    mode: 'entity' | 'module';
+    mode: TTARGETS;
     entitiesList: TINFO_TREE<'entity'>;
     setEntitiesList: (newEntitiesList: TINFO_TREE<'entity'>) => void;
     modulesList: TINFO_TREE<'module'>;
@@ -30,7 +31,9 @@ const useTargetsListStore = create<{
     expandIDs: string[];
     setExpand: (id: string) => void;
     setCollapse: (id: string) => void;
-    setMode: (mode: 'entity' | 'module') => void;
+    setMode: (mode: TTARGETS) => void;
+    renamingID: string | null;
+    setRenamingID: (id: string | null) => void;
 }>(set => ({
     mode: 'entity',
     entitiesList: [],
@@ -62,6 +65,12 @@ const useTargetsListStore = create<{
             mode,
         }));
     },
+    renamingID: null,
+    setRenamingID(id) {
+        set(() => ({
+            renamingID: id,
+        }));
+    },
 }));
 
 export const TargetsList = () => {
@@ -75,8 +84,11 @@ export const TargetsList = () => {
         setMode,
         modulesList,
         setModulesList,
+        renamingID,
+        setRenamingID,
     } = useTargetsListStore();
     const [projectName, setProjectName] = useState('Project');
+    const [hoveringTarget, setHoveringTarget] = useState<string | null>(null);
 
     useEffect(() => {
         const update = () => {
@@ -94,6 +106,7 @@ export const TargetsList = () => {
             'ADD_PATH',
             'DELETE_PATH',
             'REMOVE_TARGET',
+            'RENAME_TARGET',
         ] as const;
         for (const event of events) vm.on(event, update);
         update();
@@ -104,12 +117,58 @@ export const TargetsList = () => {
 
     const buildContextMenu = () => (
         <>
-            <MenuHeader>{t(`project.${mode}`)}</MenuHeader>
-            <MenuItem>{t(`project.createTarget.${mode}`)}</MenuItem>
+            <MenuHeader>
+                {hoveringTarget
+                    ? // eslint 你是猪嘛
+                      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+                      (vm.getProject?.getTargets.getTarget(mode, hoveringTarget)?.name ??
+                      t(`gui:project.${mode}`))
+                    : t(`gui:project.${mode}`)}
+            </MenuHeader>
+            {!hoveringTarget && (
+                <MenuItem
+                    onClick={e => {
+                        if (e.syntheticEvent.shiftKey)
+                            openCreateTargetModal(mode, info => {
+                                vm.getProject?.getTargets.createTarget(mode, {
+                                    name: info.name,
+                                });
+                            });
+                        else {
+                            const id = vm.getProject?.getTargets.createTarget(mode, {
+                                name: t(
+                                    `gui:project.unnamed${mode === 'entity' ? 'Entity' : 'Module'}`,
+                                ),
+                            });
+                            if (id) setRenamingID(id);
+                        }
+                    }}
+                >
+                    {t(`gui:sidebar.targetsList.createTarget.${mode}`)}
+                </MenuItem>
+            )}
+            {hoveringTarget && (
+                <>
+                    <MenuItem
+                        onClick={() => {
+                            setRenamingID(hoveringTarget);
+                        }}
+                    >
+                        {t(`gui:sidebar.targetsList.renameTarget.${mode}`)}
+                    </MenuItem>
+                    <MenuItem
+                        onClick={() => {
+                            vm.getProject?.getTargets.removeTarget(mode, hoveringTarget);
+                        }}
+                    >
+                        {t(`gui:sidebar.targetsList.deleteTarget.${mode}`)}
+                    </MenuItem>
+                </>
+            )}
         </>
     );
 
-    const openTarget = (mode: 'entity' | 'module', id: string) => {
+    const openTarget = (mode: TTARGETS, id: string) => {
         const target = vm.getProject?.getTargets.getTarget(mode, id);
         const _info = editorPanelInfo(target?.name ?? '');
         tabsManager.insertElementToFocusingGroup({
@@ -119,10 +178,11 @@ export const TargetsList = () => {
                 targetID: id,
                 mode,
             },
+            allowSwitchToModal: false,
         });
     };
 
-    function renderTargetsMap<K extends 'entity' | 'module'>(mode: K, _list: TINFO_TREE<K>) {
+    function renderTargetsMap<K extends TTARGETS>(mode: K, _list: TINFO_TREE<K>) {
         return (
             <>
                 {!_list.length && (
@@ -176,14 +236,61 @@ export const TargetsList = () => {
                                 }
                                 tipPosition='pointer'
                                 tipMode='react'
-                                className={styles.targetNode}
-                                onClick={() => {
-                                    openTarget(mode, target.target.id);
-                                }}
+                                className={styles.targetNodeBox}
                             >
-                                <EntityIcon />
-                                <button className={classNames(styles.targetButton)}>
-                                    {target.target.name}
+                                <button
+                                    className={styles.targetNode}
+                                    onClick={() => {
+                                        openTarget(mode, target.target.id);
+                                    }}
+                                    onMouseDown={e => {
+                                        if (e.button !== 2) return;
+                                        e.stopPropagation();
+                                        setHoveringTarget(target.target.id);
+                                    }}
+                                >
+                                    <EntityIcon />
+                                    {renamingID === target.target.id ? (
+                                        <input
+                                            defaultValue={target.target.name}
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                            }}
+                                            onBlur={e => {
+                                                setRenamingID(null);
+                                                const name = e.target.value.trim();
+                                                if (name)
+                                                    vm.getProject?.getTargets.renameTarget(
+                                                        mode,
+                                                        target.target.id,
+                                                        name,
+                                                    );
+                                            }}
+                                            onKeyDown={e => {
+                                                switch (e.code) {
+                                                    case 'Escape':
+                                                        setRenamingID(null);
+                                                        break;
+                                                    case 'Enter': {
+                                                        const name = e.currentTarget.value.trim();
+                                                        if (name)
+                                                            vm.getProject?.getTargets.renameTarget(
+                                                                mode,
+                                                                target.target.id,
+                                                                name,
+                                                            );
+                                                        setRenamingID(null);
+                                                        break;
+                                                    }
+                                                }
+                                            }}
+                                            autoFocus
+                                        />
+                                    ) : (
+                                        <span className={classNames(styles.targetButton)}>
+                                            {target.target.name}
+                                        </span>
+                                    )}
                                 </button>
                             </Box>
                         </li>
@@ -206,6 +313,8 @@ export const TargetsList = () => {
                             [styles.enabled]: mode === 'entity',
                         })}
                         onClick={() => {
+                            setRenamingID(null);
+                            setHoveringTarget(null);
                             setMode('entity');
                         }}
                     >
@@ -217,6 +326,8 @@ export const TargetsList = () => {
                             [styles.enabled]: mode === 'module',
                         })}
                         onClick={() => {
+                            setRenamingID(null);
+                            setHoveringTarget(null);
                             setMode('module');
                         }}
                     >
@@ -225,7 +336,13 @@ export const TargetsList = () => {
                     </button>
                 </div>
             </div>
-            <ul className={classNames(styles.targetsList, styles.targetsNode)}>
+            <ul
+                className={classNames(styles.targetsList, styles.targetsNode)}
+                onMouseDown={e => {
+                    if (e.button !== 2) return;
+                    setHoveringTarget(null);
+                }}
+            >
                 <Menu
                     classname={styles.contextMenu}
                     keyMode='right'

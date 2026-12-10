@@ -15,6 +15,13 @@ class EventBus<EventsType extends IEventsTypeMap> implements IEvents<EventsType>
         [T in keyof EventsType]?: { once: boolean; callback(data: unknown): void }[];
     } = {};
 
+    /** 一次性订阅多个事件 */
+    ons(events: (keyof EventsType)[], callback: () => void, once = false) {
+        events.forEach(event => {
+            this.on(event, callback, once);
+        });
+    }
+
     on<T extends keyof EventsType>(
         event: T,
         callback: (data: EventsType[T]) => void,

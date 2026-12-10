@@ -10,7 +10,7 @@ export default {
     id: ID,
     Renderer,
     Icon,
-    name: t('gui:sidebar.target.name'),
+    name: t('gui:sidebar.targetsList.name'),
     enable: () => vm.isCreatedProject(),
 } satisfies ISidebarSubmitItem;
 

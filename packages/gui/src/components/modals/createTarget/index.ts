@@ -11,7 +11,7 @@ export const openCreateTargetModal = (mode: TTARGETS, onDone: TCREATETARGET_ONDO
         width: 500,
         height: 300,
         title: t('gui:modal.createTarget.title', {
-            name: t(`gui:project.${mode}`)
+            name: t(`gui:project.${mode}`),
         }),
     });
 };

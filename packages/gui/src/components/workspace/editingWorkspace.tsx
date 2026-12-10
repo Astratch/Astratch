@@ -263,7 +263,9 @@ export const EditingWorkspace = () => {
                                                             pos={pos}
                                                             data={{ ...slot.data }}
                                                             onClose={() => {
-                                                                useModalStore.getState().close(group.id);
+                                                                useModalStore
+                                                                    .getState()
+                                                                    .close(group.id);
                                                             }}
                                                         />
                                                     ),

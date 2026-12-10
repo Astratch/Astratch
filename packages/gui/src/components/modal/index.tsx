@@ -218,8 +218,7 @@ const Modal = ({ item }: { item: IModalItem }) => {
                         aria-label={t('gui:modal.toTab.name')}
                         onClick={() => {
                             tabsManager.insertElementToFocusingGroup({
-                                Renderer: (data) =>
-                                    item.renderer(data.onClose),
+                                Renderer: data => item.renderer(data.onClose),
                                 data: {},
                                 name: item.title,
                                 allowSwitchToModal: true,

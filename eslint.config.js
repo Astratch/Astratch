@@ -57,9 +57,12 @@ export default defineConfig([
     },
     {
         // 用于积木定义
-        files: ['packages/blockly/src/toolbox/blocks/**/*.ts', 'packages/blockly/src/toolbox/helps.ts'],
+        files: [
+            'packages/blockly/src/toolbox/blocks/**/*.ts',
+            'packages/blockly/src/toolbox/helps.ts',
+        ],
         rules: {
-            '@typescript-eslint/no-unsafe-class-instance-assignment': 'off'
-        }
-    }
+            '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
+        },
+    },
 ]);

@@ -1,5 +1,6 @@
 import { EventBus } from 'astratch-core';
 import { isChildWindow, parentWindow } from '../../utils/window';
+import { vm, type VM } from '../vm/vm';
 
 interface IWindowManagerEventTypes {
     CREATE_WINDOW: {
@@ -22,6 +23,8 @@ class WindowManager extends EventBus<IWindowManagerEventTypes> {
      * 新建一个子窗口，要在鼠标点击事件里调用
      */
     async newWindow(): Promise<string> {
+        if (!(vm as unknown as VM | undefined))
+            throw new Error('VM is undefined, please wait until VM is available');
         const id = crypto.randomUUID();
         const target = window.open(window.location.href, id, 'popup');
         if (!target) throw new Error('Create new window failed.');
