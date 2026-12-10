@@ -23,6 +23,7 @@ export default () => {
                     Renderer: info.Renderer,
                     name: info.name,
                     data: {},
+                    allowSwitchToModal: false,
                 });
             },
         }).id,
