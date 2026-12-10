@@ -1,0 +1,29 @@
+@use '../../../styles/styles.scss' as *;
+
+.main {
+    display: flex;
+    gap: 10px;
+    flex-direction: column;
+    flex: 1;
+    padding: 10px;
+    & .content {
+        display: flex;
+        flex: 1;
+        gap: 10px;
+        svg {
+            min-width: 25px;
+            max-width: 125px;
+            width: 50%;
+            height: auto;
+        }
+        & .texts {
+            p {
+                min-width: initial;
+            }
+            & .input {
+                display: flex;
+                gap: 5px;
+            }
+        }
+    }
+}

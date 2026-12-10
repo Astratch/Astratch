@@ -35,6 +35,14 @@ const RESIZE_SIDES: ResizeSide[] = [
     'bottom-right',
 ];
 
+const ModalRenderer = ({
+    renderer,
+    close,
+}: {
+    renderer: IModalItem['renderer'];
+    close: () => void;
+}) => <>{renderer(close)}</>;
+
 const Modal = ({ item }: { item: IModalItem }) => {
     const [viewport, setViewport] = useState(() => ({
         width: window.innerWidth,
@@ -210,10 +218,8 @@ const Modal = ({ item }: { item: IModalItem }) => {
                         aria-label={t('gui:modal.toTab.name')}
                         onClick={() => {
                             tabsManager.insertElementToFocusingGroup({
-                                Renderer: (data: { id: string; pos: 'first' | 'second' }) =>
-                                    item.renderer(() => {
-                                        tabsManager.deleteElementOfGroup(data.id, data.pos);
-                                    }),
+                                Renderer: (data) =>
+                                    item.renderer(data.onClose),
                                 data: {},
                                 name: item.title,
                                 allowSwitchToModal: true,
@@ -238,9 +244,12 @@ const Modal = ({ item }: { item: IModalItem }) => {
                 </Box>
             </div>
             <div className={styles.body}>
-                {item.renderer(() => {
-                    useModalStore.getState().close(item.id);
-                })}
+                <ModalRenderer
+                    renderer={item.renderer}
+                    close={() => {
+                        useModalStore.getState().close(item.id);
+                    }}
+                />
             </div>
         </div>
     );
