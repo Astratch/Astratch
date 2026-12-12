@@ -14,6 +14,8 @@ import ModuleIcon from '@as/targets/module.svg?react';
 import ExpandIcon from '@as/expand.svg?react';
 import ProjectIcon from '@as/project.svg?react';
 import EmptyIcon from '@as/empty3.svg?react';
+import AddPathIcon from '@as/addPath.svg?react';
+
 import { MenuItem, MenuHeader } from '@szhsin/react-menu';
 import { t } from 'astratch-i18n';
 import { Menu } from '../../../../../components/menus/renderer';
@@ -88,7 +90,17 @@ export const TargetsList = () => {
         setRenamingID,
     } = useTargetsListStore();
     const [projectName, setProjectName] = useState('Project');
-    const [hoveringTarget, setHoveringTarget] = useState<string | null>(null);
+    const [hoveringItem, setHoveringItem] = useState<{
+        id: string;
+        isPath: boolean;
+    } | null>(null);
+
+    // 为拖拽使用
+    const [draggingItem, setDraggingItem] = useState<null | {
+        isPath: boolean;
+        id: string;
+    }>(null);
+    const [draggingItemID, setDraggingItemID] = useState<string | null>(null);
 
     useEffect(() => {
         const update = () => {
@@ -99,39 +111,49 @@ export const TargetsList = () => {
             setModulesList(targets.listTargetsInfoTree('module'));
         };
 
-        const events = [
-            'CREATE_TARGET',
-            'MOVE_TARGET',
-            'SWITCH_TARGET',
-            'ADD_PATH',
-            'DELETE_PATH',
-            'REMOVE_TARGET',
-            'RENAME_TARGET',
-        ] as const;
-        for (const event of events) vm.on(event, update);
+        const off = vm.ons(
+            [
+                'CREATE_TARGET',
+                'MOVE_TARGET',
+                'SWITCH_TARGET',
+                'ADD_PATH',
+                'DELETE_PATH',
+                'REMOVE_TARGET',
+                'RENAME_TARGET',
+                'EDIT_TARGET',
+                'EDIT_PATH',
+            ],
+            update,
+        );
+
         update();
         return () => {
-            for (const event of events) vm.off(event, update);
+            off();
         };
     }, [setEntitiesList, setModulesList]);
 
     const buildContextMenu = () => (
         <>
             <MenuHeader>
-                {hoveringTarget
-                    ? // eslint 你是猪嘛
-                      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-                      (vm.getProject?.getTargets.getTarget(mode, hoveringTarget)?.name ??
-                      t(`gui:project.${mode}`))
-                    : t(`gui:project.${mode}`)}
+                {hoveringItem?.isPath
+                    ? vm.getProject?.getTargets.getPath[
+                          mode === 'entity' ? 'entities' : 'modules'
+                      ].getPath(hoveringItem.id)?.name
+                    : hoveringItem?.id
+                      ? // eslint 你是猪嘛
+                        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+                        (vm.getProject?.getTargets.getTarget(mode, hoveringItem.id)?.name ??
+                        t(`gui:project.${mode}`))
+                      : t(`gui:project.${mode}`)}
             </MenuHeader>
-            {!hoveringTarget && (
+            {(!hoveringItem || hoveringItem.isPath) && (
                 <MenuItem
                     onClick={e => {
                         if (e.syntheticEvent.shiftKey)
                             openCreateTargetModal(mode, info => {
                                 vm.getProject?.getTargets.createTarget(mode, {
                                     name: info.name,
+                                    parent: hoveringItem?.id ?? undefined,
                                 });
                             });
                         else {
@@ -139,7 +161,9 @@ export const TargetsList = () => {
                                 name: t(
                                     `gui:project.unnamed${mode === 'entity' ? 'Entity' : 'Module'}`,
                                 ),
+                                parent: hoveringItem?.id ?? undefined,
                             });
+                            if (hoveringItem) setExpand(hoveringItem.id);
                             if (id) setRenamingID(id);
                         }
                     }}
@@ -147,18 +171,18 @@ export const TargetsList = () => {
                     {t(`gui:sidebar.targetsList.createTarget.${mode}`)}
                 </MenuItem>
             )}
-            {hoveringTarget && (
+            {hoveringItem && !hoveringItem.isPath && (
                 <>
                     <MenuItem
                         onClick={() => {
-                            setRenamingID(hoveringTarget);
+                            setRenamingID(hoveringItem.id);
                         }}
                     >
                         {t(`gui:sidebar.targetsList.renameTarget.${mode}`)}
                     </MenuItem>
                     <MenuItem
                         onClick={() => {
-                            vm.getProject?.getTargets.removeTarget(mode, hoveringTarget);
+                            vm.getProject?.getTargets.removeTarget(mode, hoveringItem.id);
                         }}
                     >
                         {t(`gui:sidebar.targetsList.deleteTarget.${mode}`)}
@@ -182,6 +206,16 @@ export const TargetsList = () => {
         });
     };
 
+    const canDropIntoFolder = (mode: TTARGETS, folderID: string): boolean => {
+        if (!draggingItem) return false;
+        if (!draggingItem.isPath) return true;
+        return (
+            vm.getProject?.getTargets.getPath[
+                mode === 'entity' ? 'entities' : 'modules'
+            ].canSetPathParent(draggingItem.id, folderID) ?? false
+        );
+    };
+
     function renderTargetsMap<K extends TTARGETS>(mode: K, _list: TINFO_TREE<K>) {
         return (
             <>
@@ -192,41 +226,123 @@ export const TargetsList = () => {
                     </div>
                 )}
                 {_list.map(target => {
-                    if (!target.isFolder) return;
+                    if (!target.isPath) return;
                     return (
-                        <li key={target.folder.id}>
-                            <Box
-                                className={classNames(styles.targetNode, styles.folderNode)}
+                        <li
+                            key={target.folder.id}
+                            className={classNames(styles.folderLiNode, {
+                                [styles.canDragIn]: draggingItem,
+                                [styles.hover]:
+                                    draggingItemID === target.folder.id &&
+                                    canDropIntoFolder(mode, target.folder.id),
+                                [styles.dragging]: draggingItem?.id === target.folder.id,
+                            })}
+                            style={{
+                                borderColor: target.folder.color,
+                                // @ts-expect-error 用于设置颜色变量
+                                '--border-color': target.folder.color,
+                            }}
+                            onDrop={e => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                let moveSucceeded = true;
+                                if (draggingItem?.isPath) {
+                                    moveSucceeded =
+                                        vm.getProject?.getTargets.getPath[
+                                            mode === 'entity' ? 'entities' : 'modules'
+                                        ].setPathParent(draggingItem.id, target.folder.id) ?? false;
+                                } else if (draggingItem)
+                                    vm.getProject?.getTargets.changeTargetInfo(
+                                        mode,
+                                        draggingItem.id,
+                                        {
+                                            parent: target.folder.id,
+                                        },
+                                    );
+                                if (moveSucceeded) setExpand(target.folder.id);
+                                setDraggingItemID(null);
+                                setDraggingItem(null);
+                            }}
+                            onDragOver={e => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                if (draggingItemID !== target.folder.id)
+                                    setDraggingItemID(target.folder.id);
+                            }}
+                            draggable
+                            onDragStart={e => {
+                                e.stopPropagation();
+                                setDraggingItemID(null);
+                                setDraggingItem({ isPath: true, id: target.folder.id });
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', target.folder.name);
+                            }}
+                            onDragEnd={() => {
+                                setDraggingItem(null);
+                            }}
+                        >
+                            <button
                                 onClick={() => {
                                     if (expandIDs.includes(target.folder.id))
                                         setCollapse(target.folder.id);
                                     else setExpand(target.folder.id);
                                 }}
+                                onMouseDown={e => {
+                                    if (e.button !== 2) return;
+                                    e.stopPropagation();
+                                    setHoveringItem({
+                                        isPath: true,
+                                        id: target.folder.id,
+                                    });
+                                }}
+                                className={classNames(styles.targetNode, styles.folderNode)}
                             >
-                                <ExpandIcon
-                                    style={{
-                                        transform: expandIDs.includes(target.folder.id)
-                                            ? 'rotate(180deg)'
-                                            : '',
-                                        transition: 'transform 0.2s ease',
-                                    }}
-                                />
-                                <button className={classNames(styles.folderExpandButton)}>
-                                    {target.folder.name}
-                                </button>
-                            </Box>
+                                <Box className={classNames(styles.folderNodeBox)}>
+                                    <ExpandIcon
+                                        style={{
+                                            transform: expandIDs.includes(target.folder.id)
+                                                ? 'rotate(180deg)'
+                                                : '',
+                                            transition: 'transform 0.2s ease',
+                                        }}
+                                    />
+                                    <span className={classNames(styles.folderExpandButton)}>
+                                        {target.folder.name}
+                                    </span>
+                                </Box>
+                            </button>
                             {expandIDs.includes(target.folder.id) && (
                                 <ul className={styles.targetsNode}>
-                                    {renderTargetsMap(mode, target.children)}
+                                    {target.children.length ? (
+                                        renderTargetsMap(mode, target.children)
+                                    ) : (
+                                        <></>
+                                    )}
                                 </ul>
                             )}
                         </li>
                     );
                 })}
                 {_list.map(target => {
-                    if (target.isFolder) return;
+                    if (target.isPath) return;
                     return (
-                        <li key={target.target.id}>
+                        <li
+                            key={target.target.id}
+                            onDragStart={e => {
+                                e.stopPropagation();
+                                setDraggingItemID(null);
+                                setDraggingItem({ isPath: false, id: target.target.id });
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', target.target.name);
+                            }}
+                            onDragEnd={() => {
+                                setDraggingItem(null);
+                            }}
+                            draggable
+                            className={
+                                draggingItem?.id === target.target.id ? styles.dragging : undefined
+                            }
+                        >
                             <Box
                                 Tip={
                                     <div className={styles.targetDialog}>
@@ -246,7 +362,10 @@ export const TargetsList = () => {
                                     onMouseDown={e => {
                                         if (e.button !== 2) return;
                                         e.stopPropagation();
-                                        setHoveringTarget(target.target.id);
+                                        setHoveringItem({
+                                            isPath: false,
+                                            id: target.target.id,
+                                        });
                                     }}
                                 >
                                     <EntityIcon />
@@ -309,12 +428,29 @@ export const TargetsList = () => {
                 </div>
                 <div className={styles.right}>
                     <button
+                        className={styles.addPath}
+                        onClick={() => {
+                            vm.getProject?.getTargets.getPath[
+                                mode === 'entity' ? 'entities' : 'modules'
+                            ].addPath({
+                                name: t('gui:project.unnamedPath'),
+                                color:
+                                    '#' +
+                                    Math.floor(Math.random() * 0xffffff)
+                                        .toString(16)
+                                        .padStart(6, '0'),
+                            });
+                        }}
+                    >
+                        <AddPathIcon />
+                    </button>
+                    <button
                         className={classNames(styles.entity, {
                             [styles.enabled]: mode === 'entity',
                         })}
                         onClick={() => {
                             setRenamingID(null);
-                            setHoveringTarget(null);
+                            setHoveringItem(null);
                             setMode('entity');
                         }}
                     >
@@ -327,7 +463,7 @@ export const TargetsList = () => {
                         })}
                         onClick={() => {
                             setRenamingID(null);
-                            setHoveringTarget(null);
+                            setHoveringItem(null);
                             setMode('module');
                         }}
                     >
@@ -340,7 +476,7 @@ export const TargetsList = () => {
                 className={classNames(styles.targetsList, styles.targetsNode)}
                 onMouseDown={e => {
                     if (e.button !== 2) return;
-                    setHoveringTarget(null);
+                    setHoveringItem(null);
                 }}
             >
                 <Menu

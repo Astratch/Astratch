@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-empty-function */
 import { describe, expect, test } from 'vitest';
 import type { TBlockState } from 'astratch-blockly';
 import { Entity } from '../src/project/Targets/targets/entity';
+import { Targets } from '../src/project/Targets';
 
 interface IEventRecord {
     type: string;
@@ -25,6 +27,172 @@ const createTarget = (blocks: TBlockState[] = [], events: IEventRecord[] = []) =
     );
 
 const ids = (blocks: TBlockState[]): string[] => blocks.map(item => item.id!);
+
+describe('Targets.changeTargetInfo', () => {
+    test('更新目标信息、使缓存失效并发出名称变更事件', () => {
+        const events: IEventRecord[] = [];
+        const targets = new Targets((type: string, data: unknown) => {
+            events.push({ type, data });
+        });
+        const id = targets.createTarget('entity', { name: 'before' });
+
+        targets.listTargetsInfo('entity', true);
+        targets.changeTargetInfo('entity', id, {
+            name: 'after',
+            position: { x: 10, y: 20 },
+        });
+
+        expect(targets.listTargetsInfo('entity', true)[0]).toMatchObject({
+            id,
+            name: 'after',
+            position: { x: 10, y: 20 },
+        });
+        expect(events.at(-1)).toEqual({
+            type: 'EDIT_TARGET',
+            data: {
+                targetID: id,
+                type: 'info',
+                key: 'name',
+                oldValue: 'before',
+                newValue: 'after',
+            },
+        });
+    });
+
+    test('更新父目录关系，并报告从顶层移动时的 null 旧值', () => {
+        const events: IEventRecord[] = [];
+        const targets = new Targets((type: string, data: unknown) => {
+            events.push({ type, data });
+        });
+        const pathID = targets.getPath.entities.addPath({ name: 'folder' });
+        const targetID = targets.createTarget('entity');
+
+        targets.changeTargetInfo('entity', targetID, { parent: pathID });
+
+        expect(targets.getTarget('entity', targetID)?.parent).toBe(pathID);
+        expect(targets.getPath.entities.getPath(pathID)?.children).toContainEqual({
+            isPath: false,
+            id: targetID,
+        });
+        expect(events.at(-1)).toEqual({
+            type: 'EDIT_TARGET',
+            data: {
+                targetID,
+                type: 'info',
+                key: 'parent',
+                oldValue: null,
+                newValue: pathID,
+            },
+        });
+    });
+
+    test('目标不存在时不发出事件', () => {
+        const events: IEventRecord[] = [];
+        const targets = new Targets((type: string, data: unknown) => {
+            events.push({ type, data });
+        });
+
+        targets.changeTargetInfo('module', 'missing', { name: 'updated' });
+
+        expect(events).toHaveLength(0);
+    });
+});
+
+describe('Targets.listTargetsInfoTree', () => {
+    test('返回 entity 的顶层路径、嵌套路径及空路径', () => {
+        const targets = new Targets(() => {});
+        const rootPathID = targets.getPath.entities.addPath({ name: 'root' });
+        const nestedPathID = targets.getPath.entities.addPath({
+            name: 'nested',
+            parent: rootPathID,
+        });
+        const emptyPathID = targets.getPath.entities.addPath({ name: 'empty' });
+        const targetID = targets.createTarget('entity', { parent: nestedPathID });
+
+        expect(targets.listTargetsInfoTree('entity')).toMatchObject([
+            {
+                isPath: true,
+                folder: { id: rootPathID },
+                children: [
+                    {
+                        isPath: true,
+                        folder: { id: nestedPathID },
+                        children: [{ isPath: false, target: { id: targetID } }],
+                    },
+                ],
+            },
+            {
+                isPath: true,
+                folder: { id: emptyPathID },
+                children: [],
+            },
+        ]);
+    });
+
+    test('返回 module 的顶层空路径', () => {
+        const targets = new Targets(() => {});
+        const pathID = targets.getPath.modules.addPath({ name: 'module folder' });
+
+        expect(targets.listTargetsInfoTree('module')).toMatchObject([
+            {
+                isPath: true,
+                folder: { id: pathID },
+                children: [],
+            },
+        ]);
+    });
+});
+
+describe('Path.setPathParent', () => {
+    test('移动路径时同步原父路径和新父路径的 children', () => {
+        const events: IEventRecord[] = [];
+        const targets = new Targets((type: string, data: unknown) => {
+            events.push({ type, data });
+        });
+        const paths = targets.getPath.entities;
+        const oldParentID = paths.addPath({ name: 'old parent' });
+        const newParentID = paths.addPath({ name: 'new parent' });
+        const pathID = paths.addPath({ name: 'child', parent: oldParentID });
+
+        expect(paths.getPath(oldParentID)?.children).toContainEqual({
+            isPath: true,
+            id: pathID,
+        });
+        expect(paths.setPathParent(pathID, newParentID)).toBe(true);
+        expect(paths.getPath(oldParentID)?.children).not.toContainEqual({
+            isPath: true,
+            id: pathID,
+        });
+        expect(paths.getPath(newParentID)?.children).toContainEqual({
+            isPath: true,
+            id: pathID,
+        });
+        expect(events.at(-1)).toMatchObject({
+            type: 'EDIT_PATH',
+            data: {
+                oldParent: oldParentID,
+                newParent: newParentID,
+            },
+        });
+    });
+
+    test('拒绝自我、后代和不存在的父路径', () => {
+        const targets = new Targets(() => {});
+        const paths = targets.getPath.entities;
+        const rootID = paths.addPath({ name: 'root' });
+        const childID = paths.addPath({ name: 'child', parent: rootID });
+
+        expect(paths.canSetPathParent(rootID, rootID)).toBe(false);
+        expect(paths.canSetPathParent(rootID, childID)).toBe(false);
+        expect(paths.canSetPathParent(childID, null)).toBe(true);
+        expect(paths.canSetPathParent(childID, 'missing')).toBe(false);
+        expect(paths.setPathParent(rootID, rootID)).toBe(false);
+        expect(paths.setPathParent(rootID, childID)).toBe(false);
+        expect(paths.setPathParent(childID, 'missing')).toBe(false);
+        expect(paths.getPath(rootID)?.parent).toBeNull();
+        expect(paths.getPath(childID)?.parent).toBe(rootID);
+    });
+});
 
 describe('Target 的积木数据操作', () => {
     describe('deleteBlock', () => {

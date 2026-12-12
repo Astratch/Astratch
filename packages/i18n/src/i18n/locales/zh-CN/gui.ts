@@ -150,12 +150,15 @@ const project = {
     'project.entity': '实体',
     'project.modules': '模块',
     'project.entities': '实体',
+    'project.path': '目录',
     'project.newTarget': '新的目标',
     'project.newModule': '新的模块',
     'project.newEntity': '新的实体',
+    'project.newPath': '新的目录',
     'project.unnamedTarget': '未命名的目标',
     'project.unnamedModule': '未命名的模块',
     'project.unnamedEntity': '未命名的实体',
+    'project.unnamedPath': '未命名的目录',
 } as const;
 
 const tabs = {

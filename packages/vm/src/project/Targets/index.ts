@@ -1,7 +1,7 @@
 import type { IEvents } from 'astratch-core';
 import { Entity, type IEntityInfo } from './targets/entity';
 import { Module, type IModuleInfo } from './targets/module';
-import { type IVMEventsType } from '../../vm';
+import { type ITargetInfo, type IVMEventsType } from '../../vm';
 import { Path, type IPathInfo } from './folder';
 
 export type * from './targets/entity';
@@ -124,6 +124,60 @@ class Targets {
         }
     }
 
+    changeTargetInfo(mode: TTARGETS, id: string, newInfo: Omit<Partial<ITargetInfo>, 'id'>): void;
+    changeTargetInfo(mode: 'entity', id: string, newInfo: Omit<Partial<IEntityInfo>, 'id'>): void;
+    changeTargetInfo(mode: 'module', id: string, newInfo: Omit<Partial<IModuleInfo>, 'id'>): void;
+    changeTargetInfo<T extends TTARGETS>(
+        mode: T,
+        id: string,
+        newInfo: Omit<
+            Partial<
+                {
+                    entity: IEntityInfo;
+                    module: IModuleInfo;
+                }[T]
+            >,
+            'id'
+        >,
+    ) {
+        const targets = this.targets[mode === 'entity' ? 'entities' : 'modules'];
+        if (!targets.has(id)) return;
+        const target = targets.get(id)!;
+        const oldName: ITargetInfo['name'] = target.name;
+        const oldParent: ITargetInfo['parent'] = target.parent;
+
+        Object.assign(target, newInfo);
+
+        if (mode === 'entity') this.cache_isAlreadyGetEntitiesCache = false;
+        else this.cache_isAlreadyGetModulesCache = false;
+
+        if (oldName !== target.name) {
+            this.emit('EDIT_TARGET', {
+                targetID: id,
+                type: 'info',
+                key: 'name',
+                oldValue: oldName,
+                newValue: target.name,
+            });
+        }
+
+        if (oldParent !== target.parent) {
+            const paths = this.getPath[mode === 'entity' ? 'entities' : 'modules'];
+            paths.pathsStorage.forEach(path => {
+                path.children = path.children.filter(child => child.isPath || child.id !== id);
+            });
+            if (target.parent) paths.getPath(target.parent)?.children.push({ isPath: false, id });
+
+            this.emit('EDIT_TARGET', {
+                targetID: id,
+                type: 'info',
+                key: 'parent',
+                oldValue: oldParent,
+                newValue: target.parent,
+            });
+        }
+    }
+
     getTarget<T extends TTARGETS>(
         mode: T,
         id: string,
@@ -181,27 +235,16 @@ class Targets {
             this.listTargetsInfo('entity', true).forEach(target => {
                 if (target.parent !== id) return;
                 result.push({
-                    isFolder: false,
+                    isPath: false,
                     target,
                 });
             });
             this.getPath.entities.pathsStorage.forEach(path => {
                 if (path.parent !== id) return;
-                path.children.forEach(child => {
-                    if (child.isPath)
-                        result.push({
-                            isFolder: true,
-                            folder: this.paths.entities.getPath(child.id)!,
-                            children: this.listTargetsInfoTree(
-                                mode,
-                                child.id,
-                            ) as unknown as TINFO_TREE<'entity'>,
-                        });
-                    else
-                        result.push({
-                            isFolder: false,
-                            target: this.getTarget('entity', child.id)!.serialize(),
-                        });
+                result.push({
+                    isPath: true,
+                    folder: path,
+                    children: this.listTargetsInfoTree('entity', path.id),
                 });
             });
             return result as TINFO_TREE<T>;
@@ -210,27 +253,16 @@ class Targets {
         this.listTargetsInfo('module', true).forEach(target => {
             if (target.parent !== id) return;
             result.push({
-                isFolder: false,
+                isPath: false,
                 target,
             });
         });
         this.getPath.modules.pathsStorage.forEach(path => {
             if (path.parent !== id) return;
-            path.children.forEach(child => {
-                if (child.isPath)
-                    result.push({
-                        isFolder: true,
-                        folder: this.paths.modules.getPath(child.id)!,
-                        children: this.listTargetsInfoTree(
-                            mode,
-                            child.id,
-                        ) as unknown as TINFO_TREE<'module'>,
-                    });
-                else
-                    result.push({
-                        isFolder: false,
-                        target: this.getTarget('module', child.id)!.serialize(),
-                    });
+            result.push({
+                isPath: true,
+                folder: path,
+                children: this.listTargetsInfoTree('module', path.id),
             });
         });
         return result as TINFO_TREE<T>;
@@ -238,15 +270,15 @@ class Targets {
 }
 type TINFO_TREE<T extends TTARGETS> = {
     entity:
-        | { isFolder: true; folder: IPathInfo; children: TINFO_TREE<T> }
+        | { isPath: true; folder: IPathInfo; children: TINFO_TREE<T> }
         | {
-              isFolder: false;
+              isPath: false;
               target: IEntityInfo;
           };
     module:
-        | { isFolder: true; folder: IPathInfo; children: TINFO_TREE<T> }
+        | { isPath: true; folder: IPathInfo; children: TINFO_TREE<T> }
         | {
-              isFolder: false;
+              isPath: false;
               target: IModuleInfo;
           };
 }[T][];

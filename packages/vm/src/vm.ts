@@ -45,9 +45,15 @@ interface IVMEventsType {
     EDIT_TARGET: { targetID: string } & (
         | {
               type: 'info';
-              key: 'name' | 'parent';
+              key: 'name';
               oldValue: string;
               newValue: string;
+          }
+        | {
+              type: 'info';
+              key: 'parent';
+              oldValue: string | null;
+              newValue: string | null;
           }
         | {
               type: 'workspace';
@@ -76,6 +82,12 @@ interface IVMEventsType {
                     };
           }
     );
+
+    EDIT_PATH: {
+        type: 'parent';
+        oldParent: string | null;
+        newParent: string | null;
+    };
 }
 
 class VM extends EventBus<IVMEventsType> {
