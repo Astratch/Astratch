@@ -507,4 +507,29 @@ describe('TabsManager', () => {
             expect(tabsManager.groupStorage.size).toBe(0);
         });
     });
+
+    // AI太好用了你知道吗
+    describe('将聚焦元素移动到新组', () => {
+        test('聚焦第二元素时保留原组第一元素，并把第二元素放到新组第一位', () => {
+            const first = element('first');
+            const second = element('second');
+            const { id } = tabsManager.addGroup(
+                groupMeta({ id: 'g', firstElement: first, secondElement: second }),
+                false,
+                false,
+            );
+            tabsManager.setFocusingGroup(id, 'second');
+
+            const newGroupID = tabsManager.moveFocusingElementToNewGroup();
+
+            expect(newGroupID).toBeDefined();
+            expect(tabsManager.getGroup(newGroupID!)?.firstElement).toStrictEqual(second);
+
+            const group = tabsManager.getGroup(id)!;
+            expect(group.firstElement).toStrictEqual(first);
+            expect(group.secondElement).toBe(newGroupID);
+            expect(tabsManager.focusingGroup).toBe(newGroupID);
+            expect(tabsManager.focusingPos).toBe('first');
+        });
+    });
 });

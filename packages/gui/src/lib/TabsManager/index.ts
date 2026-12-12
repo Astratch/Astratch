@@ -385,15 +385,20 @@ class TabsManager extends EventBus<ITabsManagerEventsType> {
     /** 将选中的元素移动到独自的组，并返回新建的组 */
     moveFocusingElementToNewGroup(): string | undefined {
         const group = this.getGroup(this.focusingGroup ?? '');
-        if (!group) return;
+        const pos = this.focusingPos;
+        if (!group || !pos) return;
+        const elementKey = pos === 'first' ? 'firstElement' : 'secondElement';
+        const element = group[elementKey];
+        if (!element) return;
+
         const newGroup = this.addGroup({
-            firstElement: group[this.focusingPos === 'first' ? 'firstElement' : 'secondElement']!,
+            firstElement: element,
             parent: group.id,
             direction: 'vertical',
         });
         this.addAndReplaceGroup(group.id, {
             ...group,
-            [this.focusingPos === 'first' ? 'firstElement' : 'secondElement']: newGroup.id,
+            [elementKey]: newGroup.id,
         });
         return newGroup.id;
     }

@@ -284,21 +284,21 @@ export const EditingWorkspace = () => {
                                     })}
                                     tipPosition='dom'
                                 >
-                                    {tabsManager.watchingGroup !== id && (
-                                        <button
-                                            type='button'
-                                            onClick={e => {
-                                                e.stopPropagation();
-                                                tabsManager.setFocusingGroup(id, pos);
-                                                const groupID =
-                                                    tabsManager.moveFocusingElementToNewGroup();
-                                                tabsManager.setWatchingGroup(groupID);
-                                                tabsManager.sweepGroup();
-                                            }}
-                                        >
-                                            <MaximizeIcon />
-                                        </button>
-                                    )}
+                                    <button
+                                        type='button'
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            tabsManager.setFocusingGroup(id, pos);
+                                            const groupID =
+                                                tabsManager.moveFocusingElementToNewGroup();
+                                            if (!groupID) return;
+                                            tabsManager.setWatchingGroup(groupID);
+                                            tabsManager.setFocusingGroup(groupID, 'first');
+                                            tabsManager.sweepGroup();
+                                        }}
+                                    >
+                                        <MaximizeIcon />
+                                    </button>
                                 </Box>
                                 <Box
                                     tip={t('gui:workspace.closeElement.tip', { title: slot.name })}
