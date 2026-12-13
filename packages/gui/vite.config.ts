@@ -6,6 +6,8 @@ import svgr from 'vite-plugin-svgr';
 
 // https://vite.dev/config/
 export default defineConfig({
+    // 部署到子路径时（如 GitHub Pages 项目站点 /Astratch/）由 VITE_BASE_PATH 指定，本地默认为根路径
+    base: process.env.VITE_BASE_PATH || '/',
     plugins: [react(), babel({ presets: [reactCompilerPreset()] }), svgr()],
     root: 'src',
     publicDir: resolve(import.meta.dirname, 'public'),
