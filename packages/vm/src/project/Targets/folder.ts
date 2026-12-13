@@ -144,6 +144,19 @@ class Path {
         });
         return true;
     }
+
+    renamePath(id: string, newName: string): boolean {
+        const path = this.getPath(id);
+        if (!path) return false;
+        const oldName = path.name;
+        path.name = newName;
+        this.emit('EDIT_PATH', {
+            type: 'name',
+            oldName,
+            newName,
+        });
+        return true;
+    }
 }
 
 export { Path, type IPathSubmitInfo, type IPathInfo };

@@ -189,6 +189,17 @@ export const TargetsList = () => {
                     </MenuItem>
                 </>
             )}
+            {hoveringItem?.isPath && (
+                <>
+                    <MenuItem
+                        onClick={() => {
+                            setRenamingID(hoveringItem.id);
+                        }}
+                    >
+                        {t(`gui:sidebar.targetsList.renamePath`)}
+                    </MenuItem>
+                </>
+            )}
         </>
     );
 
@@ -306,9 +317,45 @@ export const TargetsList = () => {
                                             transition: 'transform 0.2s ease',
                                         }}
                                     />
-                                    <span className={classNames(styles.folderExpandButton)}>
-                                        {target.folder.name}
-                                    </span>
+                                    {renamingID === target.folder.id ? (
+                                        <input
+                                            defaultValue={target.folder.name}
+                                            onClick={e => {
+                                                e.stopPropagation();
+                                            }}
+                                            onBlur={e => {
+                                                setRenamingID(null);
+                                                const name = e.target.value.trim();
+                                                if (name)
+                                                    vm.getProject?.getTargets.getPath[
+                                                        mode === 'entity' ? 'entities' : 'modules'
+                                                    ].renamePath(target.folder.id, name);
+                                            }}
+                                            onKeyDown={e => {
+                                                switch (e.code) {
+                                                    case 'Escape':
+                                                        setRenamingID(null);
+                                                        break;
+                                                    case 'Enter': {
+                                                        const name = e.currentTarget.value.trim();
+                                                        if (name)
+                                                            vm.getProject?.getTargets.getPath[
+                                                                mode === 'entity'
+                                                                    ? 'entities'
+                                                                    : 'modules'
+                                                            ].renamePath(target.folder.id, name);
+                                                        setRenamingID(null);
+                                                        break;
+                                                    }
+                                                }
+                                            }}
+                                            autoFocus
+                                        />
+                                    ) : (
+                                        <span className={classNames(styles.folderExpandButton)}>
+                                            {target.folder.name}
+                                        </span>
+                                    )}
                                 </Box>
                             </button>
                             {expandIDs.includes(target.folder.id) && (
@@ -430,7 +477,7 @@ export const TargetsList = () => {
                     <button
                         className={styles.addPath}
                         onClick={() => {
-                            vm.getProject?.getTargets.getPath[
+                            const newFolderID = vm.getProject?.getTargets.getPath[
                                 mode === 'entity' ? 'entities' : 'modules'
                             ].addPath({
                                 name: t('gui:project.unnamedPath'),
@@ -440,6 +487,7 @@ export const TargetsList = () => {
                                         .toString(16)
                                         .padStart(6, '0'),
                             });
+                            if (newFolderID) setRenamingID(newFolderID);
                         }}
                     >
                         <AddPathIcon />

@@ -223,6 +223,7 @@ const sidebar = {
         'sidebar.targetsList.createTarget.module': '创建模块',
         'sidebar.targetsList.renameTarget.entity': '重命名此实体',
         'sidebar.targetsList.renameTarget.module': '重命名此模块',
+        'sidebar.targetsList.renamePath': '重命名此目录',
         'sidebar.targetsList.deleteTarget.entity': '删除此实体',
         'sidebar.targetsList.deleteTarget.module': '删除此模块',
     },

@@ -83,11 +83,17 @@ interface IVMEventsType {
           }
     );
 
-    EDIT_PATH: {
-        type: 'parent';
-        oldParent: string | null;
-        newParent: string | null;
-    };
+    EDIT_PATH:
+        | {
+              type: 'parent';
+              oldParent: string | null;
+              newParent: string | null;
+          }
+        | {
+              type: 'name';
+              oldName: string;
+              newName: string;
+          };
 }
 
 class VM extends EventBus<IVMEventsType> {
