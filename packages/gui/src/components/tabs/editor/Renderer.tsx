@@ -21,6 +21,7 @@ export const CreateEditorPanel = ({
     id,
     pos,
     data,
+    onClose,
 }: {
     id: string;
     pos: 'first' | 'second';
@@ -28,8 +29,20 @@ export const CreateEditorPanel = ({
         targetID: string;
         mode: TTARGETS;
     };
+    onClose: () => void;
 }) => {
     const containerRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const removeSelf = (_data: { mode: TTARGETS; targetID: string }) => {
+            if (data.mode === _data.mode && data.targetID === _data.targetID) onClose();
+        };
+        vm.off('REMOVE_TARGET', removeSelf);
+        vm.on('REMOVE_TARGET', removeSelf);
+        return () => {
+            vm.off('REMOVE_TARGET', removeSelf);
+        };
+    });
 
     useEffect(() => {
         const container = containerRef.current;

@@ -334,7 +334,8 @@ const paramParent = (block: Blockly.Block) => {
     return block.workspace.getBlockById((block as ParamBlock).parentID);
 };
 
-export const canChange = (block: Blockly.Block) => !block.isDeadOrDying() && !block.isInFlyout && !block.isInsertionMarker()
+export const canChange = (block: Blockly.Block) =>
+    !block.isDeadOrDying() && !block.isInFlyout && !block.isInsertionMarker();
 
 export class DraggableParamBlock {
     block: Blockly.Block;

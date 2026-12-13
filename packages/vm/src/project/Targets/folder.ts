@@ -5,7 +5,6 @@ import type { Targets, TTARGETS } from '.';
 interface IPathInfo {
     /** 顶层为null */
     parent: string | null;
-    children: { isPath: boolean; id: string }[];
 
     name: string;
     id: string;
@@ -16,7 +15,6 @@ interface IPathInfo {
 interface IPathSubmitInfo {
     /** 顶层为null */
     parent?: string | null;
-    children?: { isPath: boolean; id: string }[];
 
     name: string;
     id?: string;
@@ -48,7 +46,6 @@ class Path {
             ...info,
             id,
             parent: info.parent ?? null,
-            children: info.children ?? [],
             color: info.color ?? '#ffffff',
         } satisfies IPathInfo;
         const parentPath = pathInfo.parent === null ? undefined : this.getPath(pathInfo.parent);
@@ -58,8 +55,6 @@ class Path {
         }
 
         this.pathsStorage.set(id, pathInfo);
-        if (parentPath && !parentPath.children.some(child => child.isPath && child.id === id))
-            parentPath.children.push({ isPath: true, id });
 
         this.emit('ADD_PATH', {
             mode: this.mode,
@@ -79,16 +74,36 @@ class Path {
         const path = this.getPath(id);
         if (!path) return;
 
-        path.children.forEach(child => {
-            if (child.isPath) this.deletePath(child.id, removeTargets);
-            else {
-                if (removeTargets) this.Targets.removeTarget(this.mode, id);
-                else
-                    this.Targets.getTarget(this.mode, child.id)?.setParent(
-                        this.getPath(id)?.parent ?? null,
-                    );
-            }
-        });
+        if (removeTargets) {
+            Array.from(this.pathsStorage.values())
+                .filter(childPath => childPath.parent === id)
+                .forEach(childPath => {
+                    this.deletePath(childPath.id, true);
+                });
+
+            const targets =
+                this.mode === 'entity'
+                    ? Array.from(this.Targets.targets.entities.values())
+                    : Array.from(this.Targets.targets.modules.values());
+            targets
+                .filter(target => target.parent === id)
+                .forEach(target => this.Targets.removeTarget(this.mode, target.id));
+        } else {
+            Array.from(this.pathsStorage.values())
+                .filter(childPath => childPath.parent === id)
+                .forEach(childPath => this.setPathParent(childPath.id, path.parent));
+
+            const targets =
+                this.mode === 'entity'
+                    ? Array.from(this.Targets.targets.entities.values())
+                    : Array.from(this.Targets.targets.modules.values());
+            targets
+                .filter(target => target.parent === id)
+                .forEach(target => {
+                    this.Targets.changeTargetInfo(this.mode, target.id, { parent: path.parent });
+                });
+        }
+        this.pathsStorage.delete(id);
 
         this.emit('DELETE_PATH', {
             pathID: id,
@@ -121,19 +136,8 @@ class Path {
         const path = this.getPath(id);
         if (!path || !this.canSetPathParent(id, newParent)) return false;
 
-        const newParentPath = newParent === null ? undefined : this.getPath(newParent);
         const oldParent = path.parent;
-        if (oldParent !== null) {
-            const oldParentPath = this.getPath(oldParent);
-            if (oldParentPath)
-                oldParentPath.children = oldParentPath.children.filter(
-                    child => !child.isPath || child.id !== id,
-                );
-        }
-
         path.parent = newParent;
-        if (newParentPath && !newParentPath.children.some(child => child.isPath && child.id === id))
-            newParentPath.children.push({ isPath: true, id });
 
         if (oldParent === newParent) return true;
 

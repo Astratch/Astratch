@@ -70,10 +70,6 @@ describe('Targets.changeTargetInfo', () => {
         targets.changeTargetInfo('entity', targetID, { parent: pathID });
 
         expect(targets.getTarget('entity', targetID)?.parent).toBe(pathID);
-        expect(targets.getPath.entities.getPath(pathID)?.children).toContainEqual({
-            isPath: false,
-            id: targetID,
-        });
         expect(events.at(-1)).toEqual({
             type: 'EDIT_TARGET',
             data: {
@@ -144,7 +140,7 @@ describe('Targets.listTargetsInfoTree', () => {
 });
 
 describe('Path.setPathParent', () => {
-    test('移动路径时同步原父路径和新父路径的 children', () => {
+    test('移动路径时更新父路径关系', () => {
         const events: IEventRecord[] = [];
         const targets = new Targets((type: string, data: unknown) => {
             events.push({ type, data });
@@ -154,19 +150,8 @@ describe('Path.setPathParent', () => {
         const newParentID = paths.addPath({ name: 'new parent' });
         const pathID = paths.addPath({ name: 'child', parent: oldParentID });
 
-        expect(paths.getPath(oldParentID)?.children).toContainEqual({
-            isPath: true,
-            id: pathID,
-        });
         expect(paths.setPathParent(pathID, newParentID)).toBe(true);
-        expect(paths.getPath(oldParentID)?.children).not.toContainEqual({
-            isPath: true,
-            id: pathID,
-        });
-        expect(paths.getPath(newParentID)?.children).toContainEqual({
-            isPath: true,
-            id: pathID,
-        });
+        expect(paths.getPath(pathID)?.parent).toBe(newParentID);
         expect(events.at(-1)).toMatchObject({
             type: 'EDIT_PATH',
             data: {

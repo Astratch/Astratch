@@ -226,6 +226,8 @@ const sidebar = {
         'sidebar.targetsList.renamePath': '重命名此目录',
         'sidebar.targetsList.deleteTarget.entity': '删除此实体',
         'sidebar.targetsList.deleteTarget.module': '删除此模块',
+        'sidebar.targetsList.removePath': '删除此目录',
+        'sidebar.targetsList.removePathAndContent': '删除子目录及其内容',
     },
 } as const;
 

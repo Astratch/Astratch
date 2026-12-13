@@ -51,15 +51,9 @@ class Targets {
         const id = meta?.id ?? crypto.randomUUID();
         if (mode === 'entity') {
             this.targets.entities.set(id, new Entity({ ...meta, id }, this.emit.bind(this)));
-            // 给对应的path添加children
-            if (meta?.parent)
-                this.getPath.entities.getPath(meta.parent)?.children.push({ isPath: false, id });
             this.cache_isAlreadyGetEntitiesCache = false;
         } else {
             this.targets.modules.set(id, new Module({ ...meta, id }, this.emit.bind(this)));
-            // 给对应的path添加children
-            if (meta?.parent)
-                this.getPath.modules.getPath(meta.parent)?.children.push({ isPath: false, id });
             this.cache_isAlreadyGetModulesCache = false;
         }
         this.emit('CREATE_TARGET', {
@@ -95,13 +89,6 @@ class Targets {
                 targetID: id,
                 mode,
             });
-            const map = this.getPath.entities.pathsStorage;
-            map.forEach((path, key) => {
-                const newPathChildren = path.children.filter(newPath => newPath.id !== id);
-                const newPath = path;
-                newPath.children = newPathChildren;
-                map.set(key, newPath);
-            });
             this.cache_isAlreadyGetEntitiesCache = false;
             return this.targets.entities.delete(id);
         } else {
@@ -111,13 +98,6 @@ class Targets {
             this.emit('REMOVE_TARGET', {
                 targetID: id,
                 mode,
-            });
-            const map = this.getPath.modules.pathsStorage;
-            map.forEach((path, key) => {
-                const newPathChildren = path.children.filter(newPath => newPath.id !== id);
-                const newPath = path;
-                newPath.children = newPathChildren;
-                map.set(key, newPath);
             });
             this.cache_isAlreadyGetModulesCache = false;
             return this.targets.modules.delete(id);
@@ -162,12 +142,6 @@ class Targets {
         }
 
         if (oldParent !== target.parent) {
-            const paths = this.getPath[mode === 'entity' ? 'entities' : 'modules'];
-            paths.pathsStorage.forEach(path => {
-                path.children = path.children.filter(child => child.isPath || child.id !== id);
-            });
-            if (target.parent) paths.getPath(target.parent)?.children.push({ isPath: false, id });
-
             this.emit('EDIT_TARGET', {
                 targetID: id,
                 type: 'info',

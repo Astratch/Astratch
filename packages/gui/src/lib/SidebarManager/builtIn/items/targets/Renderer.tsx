@@ -104,11 +104,14 @@ export const TargetsList = () => {
 
     useEffect(() => {
         const update = () => {
-            setProjectName(vm.getProject?.meta.name ?? 'Project');
-            const targets = vm.getProject?.getTargets;
-            if (!targets) return;
-            setEntitiesList(targets.listTargetsInfoTree('entity'));
-            setModulesList(targets.listTargetsInfoTree('module'));
+            // 不知道为什么删target会有延迟
+            queueMicrotask(() => {
+                setProjectName(vm.getProject?.meta.name ?? 'Project');
+                const targets = vm.getProject?.getTargets;
+                if (!targets) return;
+                setEntitiesList(targets.listTargetsInfoTree('entity'));
+                setModulesList(targets.listTargetsInfoTree('module'));
+            });
         };
 
         const off = vm.ons(
@@ -197,6 +200,24 @@ export const TargetsList = () => {
                         }}
                     >
                         {t(`gui:sidebar.targetsList.renamePath`)}
+                    </MenuItem>
+                    <MenuItem
+                        onClick={() => {
+                            vm.getProject?.getTargets.getPath[
+                                mode === 'entity' ? 'entities' : 'modules'
+                            ].deletePath(hoveringItem.id);
+                        }}
+                    >
+                        {t(`gui:sidebar.targetsList.removePath`)}
+                    </MenuItem>
+                    <MenuItem
+                        onClick={() => {
+                            vm.getProject?.getTargets.getPath[
+                                mode === 'entity' ? 'entities' : 'modules'
+                            ].deletePath(hoveringItem.id, true);
+                        }}
+                    >
+                        {t(`gui:sidebar.targetsList.removePathAndContent`)}
                     </MenuItem>
                 </>
             )}
