@@ -7,7 +7,6 @@ import { MenuHeader, MenuItem } from '@szhsin/react-menu';
 import { t } from 'astratch-i18n';
 
 import EmptyIcon from '@as/empty.svg?react';
-import Empty2Icon from '@as/empty2.svg?react';
 import CloseIcon from '@as/close.svg?react';
 import MaximizeIcon from '@as/maximize.svg?react';
 import ToModalIcon from '@as/toTab.svg?react';
@@ -412,14 +411,6 @@ export const EditingWorkspace = () => {
         setRenderElementsName(e.altKey);
     };
 
-    const EmptyImage =
-        // eslint-disable-next-line react-hooks/purity
-        Math.random() > 0.5 ? (
-            <EmptyIcon className={styles.emptyIcon} />
-        ) : (
-            <Empty2Icon className={styles.emptyIcon} />
-        );
-
     return (
         <div
             className={styles.workspace}
@@ -434,7 +425,7 @@ export const EditingWorkspace = () => {
                 // eslint-disable-next-line react-hooks/refs
                 renderTree(updateTimes) ?? (
                     <div className={styles.emptyPage}>
-                        {EmptyImage}
+                        <EmptyIcon className={styles.emptyIcon} />
                         <span className={styles.emptyTip}>{t('gui:workspace.empty.tip')}</span>
                     </div>
                 )

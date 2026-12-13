@@ -13,7 +13,7 @@ import EntityIcon from '@as/targets/entity.svg?react';
 import ModuleIcon from '@as/targets/module.svg?react';
 import ExpandIcon from '@as/expand.svg?react';
 import ProjectIcon from '@as/project.svg?react';
-import EmptyIcon from '@as/empty3.svg?react';
+import EmptyIcon from '@as/empty2.svg?react';
 import AddPathIcon from '@as/addPath.svg?react';
 
 import { MenuItem, MenuHeader } from '@szhsin/react-menu';
