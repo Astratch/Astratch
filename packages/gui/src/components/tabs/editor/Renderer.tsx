@@ -92,6 +92,7 @@ export const CreateEditorPanel = ({
                     toolbox: getDefaultToolbox(),
                 },
             );
+            blocklyAdapter.setWorkspaceScope(workspaceID, `${data.mode}:${data.targetID}`);
             vm.off('EDIT_TARGET', update);
             vm.on('EDIT_TARGET', update);
             changeFocusing({

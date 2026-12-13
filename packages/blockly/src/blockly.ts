@@ -12,6 +12,10 @@ import { inject } from './inject';
 import { ashMultiSelectorManager } from './plugins/workspace/multiSelector';
 import { AshMenu } from './plugins/dropdown/menu';
 import { installFieldTextMeasurePatch } from './patches/textMeasure';
+import { installCrossWorkspaceDrag } from './plugins/workspace/crossWorkspaceDrag';
+import { installScrollStability } from './plugins/workspace/scrollStability';
+import { setWorkspaceScope as markWorkspaceScope } from './plugins/workspace/workspaceScope';
+import { registerMultiSelectShortcuts } from './plugins/workspace/shortcutsReg';
 
 const workspaceMeta: Blockly.BlocklyOptions = {
     renderer: 'astratch',
@@ -151,6 +155,9 @@ class BlocklyAdapter {
         Blockly.fieldRegistry.register('field_dropdown', AshMenu);
         registerAstratchRenderer();
         installFieldTextMeasurePatch();
+        installCrossWorkspaceDrag();
+        installScrollStability();
+        registerMultiSelectShortcuts();
 
         Blockly.Scrollbar.scrollbarThickness = 10;
         Blockly.Theme.defineTheme('astratch', {
@@ -284,6 +291,16 @@ class BlocklyAdapter {
         return id;
     }
 
+    /**
+     * 标记工作区对应的逻辑文档（例如 `entity:xxx`）。
+     * 同一份文档可能被多个面板同时打开。
+     */
+    setWorkspaceScope(id: string, scope: string) {
+        const workspace = this.workspaces.get(id);
+        if (!workspace) return;
+        markWorkspaceScope(workspace.workspaceSvg, scope);
+    }
+
     /** 重新把工作区尺寸对齐到当前容器 */
     resizeWorkspace(id: string) {
         const workspace = this.workspaces.get(id);
@@ -339,6 +356,9 @@ class BlocklyAdapter {
             flyout.classList.remove('astratch_hiding');
             scrollBar.classList.remove('astratch_hiding');
         }
+        // 拖放区域是快照（recordDragTargets），显隐变化后要立刻重算，
+        // 否则隐藏的 flyout 仍会被当成删除区
+        workspace.workspaceSvg.recordDragTargets();
     }
 }
 

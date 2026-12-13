@@ -448,6 +448,14 @@ export class ContinuousFlyout extends Blockly.VerticalFlyout {
     }
 
     /**
+     * 隐藏面板时不在参与任何碰撞
+     */
+    override getClientRect(): Blockly.utils.Rect | null {
+        if (this.svgGroup_?.classList.contains('astratch_hiding')) return null;
+        return super.getClientRect();
+    }
+
+    /**
      * Returns the X coordinate for the flyout's position.
      */
     override getX(): number {

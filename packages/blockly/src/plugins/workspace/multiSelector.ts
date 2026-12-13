@@ -1,5 +1,4 @@
 import * as Blockly from 'blockly';
-import { registerMultiSelectShortcuts } from './shortcutsReg';
 
 export class WorkspaceMultiSelectorManager {
     protected workspaceSVG: Blockly.WorkspaceSvg;
@@ -103,7 +102,6 @@ class AshMultiSelectorManager {
     private workspaces: Map<string, WorkspaceMultiSelectorManager>;
     constructor() {
         this.workspaces = new Map();
-        registerMultiSelectShortcuts();
     }
 
     registerWorkspace(workspaceSVG: Blockly.WorkspaceSvg, id?: string): string {

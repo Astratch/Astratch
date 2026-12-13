@@ -2,6 +2,7 @@ import { Blockly } from '..';
 
 import AddIcon from './blocks/assets/add.svg';
 import MinusIcon from './blocks/assets/minus.svg';
+import { canChange } from './helps';
 
 /**
  * 通过单次长度决定积木的快捷变异器
@@ -104,6 +105,7 @@ export class MutateByLength<const prefix extends string, const tipPrefix extends
             changeItemButton.appendField(
                 new Blockly.FieldImage(MinusIcon, 20, 20, undefined, () => {
                     if (!this.Block) return;
+                    if (!canChange(this.Block)) return;
                     this.length -= 1;
                     this.Block.workspace.fireChangeListener(
                         new Blockly.Events.BlockChange(
@@ -120,6 +122,7 @@ export class MutateByLength<const prefix extends string, const tipPrefix extends
         changeItemButton.appendField(
             new Blockly.FieldImage(AddIcon, 20, 20, undefined, () => {
                 if (!this.Block) return;
+                if (!canChange(this.Block)) return;
                 this.length += 1;
                 this.Block.workspace.fireChangeListener(
                     new Blockly.Events.BlockChange(
