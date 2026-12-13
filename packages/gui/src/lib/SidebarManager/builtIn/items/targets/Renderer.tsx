@@ -21,7 +21,7 @@ import { t } from 'astratch-i18n';
 import { Menu } from '../../../../../components/menus/renderer';
 import { tabsManager } from '../../../../TabsManager';
 import { editorPanelInfo } from '../../../../../components/tabs/editor';
-import { openCreateTargetModal } from '../../../../../components/modals/createTarget';
+import { openCreateTargetModal } from '../../../../../components/modals/createTarget/index.tsx';
 
 const useTargetsListStore = create<{
     mode: TTARGETS;

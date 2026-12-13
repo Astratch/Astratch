@@ -7,7 +7,15 @@ import styles from './renderer.module.scss';
 
 import CreateTargetIcon from '@as/createTarget.svg?react';
 
-export const CreateTarget = (mode: TTARGETS, onDone: TCREATETARGET_ONDONE, onClose: () => void) => {
+export const CreateTarget = ({
+    mode,
+    onDone,
+    onClose,
+}: {
+    mode: TTARGETS;
+    onDone: TCREATETARGET_ONDONE;
+    onClose: () => void;
+}) => {
     const [targetName, setTargetName] = useState(
         t(mode === 'entity' ? 'gui:project.newEntity' : 'gui:project.newModule'),
     );

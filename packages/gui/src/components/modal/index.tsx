@@ -35,14 +35,6 @@ const RESIZE_SIDES: ResizeSide[] = [
     'bottom-right',
 ];
 
-const ModalRenderer = ({
-    renderer,
-    close,
-}: {
-    renderer: IModalItem['renderer'];
-    close: () => void;
-}) => <>{renderer(close)}</>;
-
 const Modal = ({ item }: { item: IModalItem }) => {
     const [viewport, setViewport] = useState(() => ({
         width: window.innerWidth,
@@ -243,12 +235,9 @@ const Modal = ({ item }: { item: IModalItem }) => {
                 </Box>
             </div>
             <div className={styles.body}>
-                <ModalRenderer
-                    renderer={item.renderer}
-                    close={() => {
-                        useModalStore.getState().close(item.id);
-                    }}
-                />
+                {item.renderer(() => {
+                    useModalStore.getState().close(item.id);
+                })}
             </div>
         </div>
     );
