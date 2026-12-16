@@ -17,6 +17,8 @@
     "license": "Apache-2.0",
     "type": "module",
     "devDependencies": {
+        "@babel/generator": "^8.1.7",
+        "@babel/types": "^8.1.6",
         "@types/sharedworker": "^0.0.240",
         "astratch-blockly": "workspace:*",
         "astratch-core": "workspace:*",
