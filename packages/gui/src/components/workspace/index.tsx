@@ -6,6 +6,7 @@ import { Sidebar } from './sidebar';
 import { tabsManager } from '../../lib/TabsManager';
 import { startPanelInfo } from '../tabs/start';
 import { vm } from '../../lib/vm/vm';
+import { Stage } from './stage';
 
 const _info = startPanelInfo();
 if (!vm.isCreatedProject())
@@ -26,10 +27,20 @@ export const Workspace = () => {
                 ref={splitPanelRef}
                 FirstElement={<EditingWorkspace />}
                 SecondElement={
-                    <Sidebar
-                        hideSidebar={value => {
-                            splitPanelRef.current?.setHidingSecond(value);
-                        }}
+                    <SplitPanel
+                        FirstElement={<Stage />}
+                        SecondElement={
+                            <Sidebar
+                                hideSidebar={value => {
+                                    splitPanelRef.current?.setHidingSecond(value);
+                                }}
+                            />
+                        }
+                        direction='vertical'
+                        minFirstElementSize={15}
+                        minSecondElementSize={15}
+                        hideElement='second'
+                        defaultSize={25}
                     />
                 }
                 direction='horizontal'

@@ -6,8 +6,8 @@
     align-items: center;
     padding: 5px;
 }
-
-.sidebar {
+.sidebar,
+.stage {
     height: 100%;
     display: flex;
     padding: 5px;
@@ -16,6 +16,36 @@
     box-shadow: 0 0 5 0 $ui-transparent-dark;
     border: 1px solid $ui-tertiary;
     border-radius: 5px;
+    flex: 1;
+}
+.stage {
+    flex-direction: column-reverse;
+    & .controlBar {
+        height: 25px;
+        width: 100%;
+        border-radius: 6px;
+        background-color: $ui-tertiary;
+        display: flex;
+        justify-content: space-between;
+        & .left,
+        &.right {
+            padding: 2px;
+            margin: 0;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 5px;
+            svg {
+                width: 15px;
+                height: auto;
+            }
+            button {
+                display: flex;
+            }
+        }
+    }
+}
+.sidebar {
     & .sidebar-menu {
         display: flex;
         justify-content: space-between;

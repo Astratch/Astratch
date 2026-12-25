@@ -175,6 +175,12 @@ importers:
         specifier: ^4.4.2
         version: 4.4.2
     devDependencies:
+      '@babel/generator':
+        specifier: ^8.1.7
+        version: 8.1.7
+      '@babel/types':
+        specifier: ^8.1.6
+        version: 8.1.6
       '@types/sharedworker':
         specifier: ^0.0.240
         version: 0.0.240
